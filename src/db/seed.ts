@@ -244,6 +244,10 @@ CREATE TABLE IF NOT EXISTS "application_settings" (
 );
 `;
 
+const BOOTSTRAP_STATEMENTS = BOOTSTRAP_SCHEMA_SQL.split(/;\s*(?:\r?\n|$)/)
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 async function ensureDatabaseSchema(): Promise<void> {
   if (schemaVerified) return;
   const check = await pool.query<{ cnt: number }>(
@@ -257,7 +261,9 @@ async function ensureDatabaseSchema(): Promise<void> {
   );
   if ((check.rows[0]?.cnt ?? 0) < 14) {
     console.warn('[db] Initializing missing database schema tables...');
-    await pool.query(BOOTSTRAP_SCHEMA_SQL);
+    for (const stmt of BOOTSTRAP_STATEMENTS) {
+      await pool.query(stmt);
+    }
   }
   schemaVerified = true;
 }

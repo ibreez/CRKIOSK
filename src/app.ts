@@ -57,20 +57,29 @@ export function createExpressApp(options: ExpressAppOptions = {}) {
 
   app.get('/api/health', async (req, res) => {
     const dbSummary = getDatabaseStatusSummary();
-    let dbCheck: { connected: boolean; schemaReady: boolean; hint: string | null } | undefined;
+    let dbCheck:
+      | { connected: boolean; schemaReady: boolean; canCreateSchema?: boolean; hint: string | null }
+      | undefined;
 
     if (req.query.db === '1') {
       if (!dbSummary.configured) {
         dbCheck = { connected: false, schemaReady: false, hint: dbSummary.warning };
       } else {
         try {
-          const check = await pool.query<{ tbl: string | null }>(
-            "SELECT to_regclass('public.roles') AS tbl"
+          const check = await pool.query<{ tbl: string | null; can_create: boolean }>(
+            "SELECT to_regclass('public.roles') AS tbl, has_schema_privilege(current_user, 'public', 'CREATE') AS can_create"
           );
+          const schemaReady = Boolean(check.rows[0]?.tbl);
+          const canCreateSchema = Boolean(check.rows[0]?.can_create);
           dbCheck = {
             connected: true,
-            schemaReady: Boolean(check.rows[0]?.tbl),
-            hint: check.rows[0]?.tbl ? null : 'Schema tables will auto-initialize on first request.',
+            schemaReady,
+            canCreateSchema,
+            hint: schemaReady
+              ? null
+              : canCreateSchema
+                ? 'Schema tables will auto-initialize on first request.'
+                : 'Schema tables are missing and the current database user lacks CREATE privilege on schema public.',
           };
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);

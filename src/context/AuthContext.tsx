@@ -80,6 +80,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
+        console.warn('/api/admin/me failed:', res.status, err?.error || res.statusText);
         throw new Error(err.error || 'Unable to verify administrator account');
       }
       const data = await res.json();

@@ -68,6 +68,9 @@ function classifyDatabaseSyncError(err: unknown): string {
   if (/password authentication failed|28P01|28000/i.test(text)) {
     return 'Database password authentication failed: verify the credentials in DATABASE_URL.';
   }
+  if (/42501|permission denied for schema|permission denied for database|read-only transaction/i.test(text)) {
+    return 'Database user lacks permission to create tables in schema public (42501). Use the database owner role in DATABASE_URL or run schema push directly.';
+  }
   if (/SSL|TLS|pg_hba\.conf|certificate/i.test(text)) {
     return 'Database SSL connection failed: include ?sslmode=require in DATABASE_URL or set SQL_SSL=true.';
   }
@@ -77,7 +80,10 @@ function classifyDatabaseSyncError(err: unknown): string {
   if (/42P01|does not exist/i.test(text)) {
     return 'Database tables are missing and automatic initialization failed. Verify database permissions.';
   }
-  return 'Database is waking up or temporarily unavailable. Please retry in a moment.';
+  const sanitized = text.replace(/postgres(?:ql)?:\/\/\S+/gi, '[redacted-url]').slice(0, 180);
+  return sanitized
+    ? `Database synchronization failed: ${sanitized}`
+    : 'Database is waking up or temporarily unavailable. Please retry in a moment.';
 }
 
 export const requireAuth = async (req: AuthRequest, res: Response, next: NextFunction) => {
