@@ -7,3 +7,4 @@ storage/
 *.log
 .env*
 !.env.example
+test/
