@@ -269,7 +269,7 @@ describe('Security: Signed URLs, One-Time Pairing Handoff & Storage Diagnostics'
 
     try {
       process.env.STORAGE_PROVIDER = 's3';
-      process.env.S3_BUCKET = 'signagecms';
+      process.env.S3_BUCKET = '';
       process.env.S3_ENDPOINT = 'https://exampleacct.r2.cloudflarestorage.com/signagecms';
       process.env.S3_ACCESS_KEY_ID = 'x'.repeat(53);
       process.env.S3_SECRET_ACCESS_KEY = 'x'.repeat(53);
