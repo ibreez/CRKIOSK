@@ -46,27 +46,47 @@ const hasSqlVars = Boolean(process.env.SQL_HOST && process.env.SQL_DB_NAME && pr
 
 export const hasDatabaseConfig = Boolean(parsedDbUrl.url || hasSqlVars);
 
+const isManagedCloudPostgres = Boolean(
+  parsedDbUrl.url &&
+    /(neon\.tech|supabase\.co|render\.com|rds\.amazonaws\.com)/i.test(parsedDbUrl.url) &&
+    !/sslmode=disable/i.test(parsedDbUrl.url)
+);
+
+const connectionString = parsedDbUrl.url;
+const isUnixSocket = !connectionString && Boolean(process.env.SQL_HOST?.startsWith('/'));
+const effectiveSsl =
+  !isUnixSocket &&
+  (process.env.SQL_SSL === 'true' ||
+    Boolean(connectionString && /sslmode=(require|verify-full|verify-ca)/i.test(connectionString)) ||
+    (process.env.SQL_SSL !== 'false' && isManagedCloudPostgres));
+
+export const databaseConfigWarning: string | null = parsedDbUrl.reason
+  ? hasSqlVars
+    ? null
+    : `${parsedDbUrl.reason} Reveal the unmasked password in your database dashboard before setting DATABASE_URL.`
+  : !hasDatabaseConfig
+    ? 'No PostgreSQL connection configured. Set DATABASE_URL (or SQL_HOST, SQL_USER, SQL_DB_NAME).'
+    : null;
+
+export function getDatabaseStatusSummary() {
+  return {
+    configured: hasDatabaseConfig && !databaseConfigWarning,
+    mode: connectionString ? ('url' as const) : hasSqlVars ? ('sql_host' as const) : ('none' as const),
+    ssl: effectiveSsl,
+    warning: databaseConfigWarning,
+  };
+}
+
 export const createPool = () => {
   if (!global._postgresPool) {
-    if (parsedDbUrl.reason) {
-      if (hasSqlVars) {
-        console.warn(`[db] ${parsedDbUrl.reason} Falling back to SQL_HOST Cloud SQL configuration.`);
-      } else {
-        throw new Error(
-          `${parsedDbUrl.reason} Reveal the unmasked password in your database dashboard before setting DATABASE_URL.`
-        );
-      }
+    if (parsedDbUrl.reason && hasSqlVars) {
+      console.warn(`[db] ${parsedDbUrl.reason} Falling back to SQL_HOST Cloud SQL configuration.`);
+    } else if (databaseConfigWarning) {
+      console.warn(`[db] ${databaseConfigWarning}`);
     }
 
-    const connectionString = parsedDbUrl.url;
-    const isUnixSocket = !connectionString && Boolean(process.env.SQL_HOST?.startsWith('/'));
-    const useSsl =
-      !isUnixSocket &&
-      (process.env.SQL_SSL === 'true' ||
-        Boolean(connectionString && /sslmode=(require|verify-full|verify-ca)/i.test(connectionString)));
-
     const basePoolOptions = {
-      ssl: useSsl ? { rejectUnauthorized: false } : undefined,
+      ssl: effectiveSsl ? { rejectUnauthorized: false } : undefined,
       max: isServerlessRuntime ? 3 : 15,
       idleTimeoutMillis: isServerlessRuntime ? 5000 : 10000,
       connectionTimeoutMillis: 30000,
@@ -111,5 +131,5 @@ export const createPool = () => {
   return global._postgresPool;
 };
 
-const pool = createPool();
+export const pool = createPool();
 export const db = drizzle(pool, { schema });

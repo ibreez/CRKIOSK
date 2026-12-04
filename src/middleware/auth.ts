@@ -43,6 +43,43 @@ export function hashToken(rawToken: string): string {
   return crypto.createHash('sha256').update(rawToken).digest('hex');
 }
 
+function extractErrorChainText(err: unknown): string {
+  const parts: string[] = [];
+  let cur: unknown = err;
+  for (let i = 0; i < 4 && cur; i++) {
+    if (cur instanceof Error) {
+      parts.push(cur.message);
+      const code = (cur as Error & { code?: unknown }).code;
+      if (typeof code === 'string') parts.push(code);
+      cur = (cur as Error & { cause?: unknown }).cause;
+    } else {
+      parts.push(String(cur));
+      break;
+    }
+  }
+  return parts.join(' | ');
+}
+
+function classifyDatabaseSyncError(err: unknown): string {
+  const text = extractErrorChainText(err);
+  if (/No PostgreSQL connection configured|masked or placeholder password|not a valid PostgreSQL/i.test(text)) {
+    return 'Database connection is not configured cleanly: set an unmasked DATABASE_URL in deployment environment variables.';
+  }
+  if (/password authentication failed|28P01|28000/i.test(text)) {
+    return 'Database password authentication failed: verify the credentials in DATABASE_URL.';
+  }
+  if (/SSL|TLS|pg_hba\.conf|certificate/i.test(text)) {
+    return 'Database SSL connection failed: include ?sslmode=require in DATABASE_URL or set SQL_SSL=true.';
+  }
+  if (/ENOTFOUND|EAI_AGAIN/i.test(text)) {
+    return 'Database host could not be resolved: verify the hostname in DATABASE_URL.';
+  }
+  if (/42P01|does not exist/i.test(text)) {
+    return 'Database tables are missing and automatic initialization failed. Verify database permissions.';
+  }
+  return 'Database is waking up or temporarily unavailable. Please retry in a moment.';
+}
+
 export const requireAuth = async (req: AuthRequest, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -92,7 +129,7 @@ export const requireAuth = async (req: AuthRequest, res: Response, next: NextFun
   } catch (error) {
     console.error('Database user profile synchronization error:', error);
     return res.status(503).json({
-      error: 'Database is waking up or temporarily unavailable. Please retry in a moment.',
+      error: classifyDatabaseSyncError(error),
     });
   }
 };

@@ -1,6 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import multer from 'multer';
+import { getDatabaseStatusSummary, pool } from './db/index.ts';
 import { requireAuth, requirePermission } from './middleware/auth.ts';
 import adminRouter from './routes/admin.ts';
 import playerRouter from './routes/player.ts';
@@ -54,12 +55,46 @@ export function createExpressApp(options: ExpressAppOptions = {}) {
   });
   app.use('/api', apiLimiter);
 
-  app.get('/api/health', (_req, res) => {
+  app.get('/api/health', async (req, res) => {
+    const dbSummary = getDatabaseStatusSummary();
+    let dbCheck: { connected: boolean; schemaReady: boolean; hint: string | null } | undefined;
+
+    if (req.query.db === '1') {
+      if (!dbSummary.configured) {
+        dbCheck = { connected: false, schemaReady: false, hint: dbSummary.warning };
+      } else {
+        try {
+          const check = await pool.query<{ tbl: string | null }>(
+            "SELECT to_regclass('public.roles') AS tbl"
+          );
+          dbCheck = {
+            connected: true,
+            schemaReady: Boolean(check.rows[0]?.tbl),
+            hint: check.rows[0]?.tbl ? null : 'Schema tables will auto-initialize on first request.',
+          };
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          const hint = /password authentication/i.test(msg)
+            ? 'Password authentication failed'
+            : /ssl|tls|pg_hba/i.test(msg)
+              ? 'SSL required (set ?sslmode=require or SQL_SSL=true)'
+              : /enotfound|eai_again/i.test(msg)
+                ? 'Database host unreachable'
+                : 'Database connection failed';
+          dbCheck = { connected: false, schemaReady: false, hint };
+        }
+      }
+    }
+
     res.json({
       status: 'ok',
       service: 'BistroScreen Signage CMS',
       realtime: !isServerless,
       serverless: isServerless,
+      database: {
+        ...dbSummary,
+        ...(dbCheck ? { check: dbCheck } : {}),
+      },
       storage: getStorageStatusSummary(),
       timestamp: new Date().toISOString(),
     });
