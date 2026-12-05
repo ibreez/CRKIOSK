@@ -262,7 +262,13 @@ async function ensureDatabaseSchema(): Promise<void> {
   if ((check.rows[0]?.cnt ?? 0) < 14) {
     console.warn('[db] Initializing missing database schema tables...');
     for (const stmt of BOOTSTRAP_STATEMENTS) {
-      await pool.query(stmt);
+      try {
+        await pool.query(stmt);
+      } catch (err) {
+        const preview = stmt.split('\n')[0]?.slice(0, 80) || 'DDL statement';
+        const msg = err instanceof Error ? err.message : String(err);
+        throw new Error(`Schema bootstrap failed at "${preview}": ${msg}`, { cause: err });
+      }
     }
   }
   schemaVerified = true;

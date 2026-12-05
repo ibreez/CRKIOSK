@@ -60,8 +60,14 @@ function extractErrorChainText(err: unknown): string {
   return parts.join(' | ');
 }
 
+function sanitizeDbDetail(text: string): string {
+  return text.replace(/postgres(?:ql)?:\/\/\S+/gi, '[redacted-url]').slice(0, 220);
+}
+
 function classifyDatabaseSyncError(err: unknown): string {
   const text = extractErrorChainText(err);
+  const detail = sanitizeDbDetail(text);
+
   if (/No PostgreSQL connection configured|masked or placeholder password|not a valid PostgreSQL/i.test(text)) {
     return 'Database connection is not configured cleanly: set an unmasked DATABASE_URL in deployment environment variables.';
   }
@@ -69,20 +75,19 @@ function classifyDatabaseSyncError(err: unknown): string {
     return 'Database password authentication failed: verify the credentials in DATABASE_URL.';
   }
   if (/42501|permission denied for schema|permission denied for database|read-only transaction/i.test(text)) {
-    return 'Database user lacks permission to create tables in schema public (42501). Use the database owner role in DATABASE_URL or run schema push directly.';
+    return `Database permission error (42501): ${detail}`;
   }
   if (/SSL|TLS|pg_hba\.conf|certificate/i.test(text)) {
-    return 'Database SSL connection failed: include ?sslmode=require in DATABASE_URL or set SQL_SSL=true.';
+    return `Database SSL connection failed: include ?sslmode=require in DATABASE_URL or set SQL_SSL=true. (${detail})`;
   }
   if (/ENOTFOUND|EAI_AGAIN/i.test(text)) {
     return 'Database host could not be resolved: verify the hostname in DATABASE_URL.';
   }
-  if (/42P01|does not exist/i.test(text)) {
-    return 'Database tables are missing and automatic initialization failed. Verify database permissions.';
+  if (/42P01|42703|does not exist/i.test(text)) {
+    return `Database schema error: ${detail}`;
   }
-  const sanitized = text.replace(/postgres(?:ql)?:\/\/\S+/gi, '[redacted-url]').slice(0, 180);
-  return sanitized
-    ? `Database synchronization failed: ${sanitized}`
+  return detail
+    ? `Database synchronization failed: ${detail}`
     : 'Database is waking up or temporarily unavailable. Please retry in a moment.';
 }
 

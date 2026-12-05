@@ -58,7 +58,13 @@ export function createExpressApp(options: ExpressAppOptions = {}) {
   app.get('/api/health', async (req, res) => {
     const dbSummary = getDatabaseStatusSummary();
     let dbCheck:
-      | { connected: boolean; schemaReady: boolean; canCreateSchema?: boolean; hint: string | null }
+      | {
+          connected: boolean;
+          schemaReady: boolean;
+          canCreateSchema?: boolean;
+          missingTables?: string[];
+          hint: string | null;
+        }
       | undefined;
 
     if (req.query.db === '1') {
@@ -66,19 +72,43 @@ export function createExpressApp(options: ExpressAppOptions = {}) {
         dbCheck = { connected: false, schemaReady: false, hint: dbSummary.warning };
       } else {
         try {
-          const check = await pool.query<{ tbl: string | null; can_create: boolean }>(
-            "SELECT to_regclass('public.roles') AS tbl, has_schema_privilege(current_user, 'public', 'CREATE') AS can_create"
-          );
-          const schemaReady = Boolean(check.rows[0]?.tbl);
-          const canCreateSchema = Boolean(check.rows[0]?.can_create);
+          const expectedTables = [
+            'roles',
+            'outlets',
+            'users',
+            'playlists',
+            'media',
+            'playlist_items',
+            'devices',
+            'device_tokens',
+            'schedules',
+            'publish_jobs',
+            'device_sync_logs',
+            'device_commands',
+            'activity_logs',
+            'application_settings',
+          ];
+          const [privRes, tblRes] = await Promise.all([
+            pool.query<{ can_create: boolean }>(
+              "SELECT has_schema_privilege(current_user, 'public', 'CREATE') AS can_create"
+            ),
+            pool.query<{ table_name: string }>(
+              "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
+            ),
+          ]);
+          const existingSet = new Set(tblRes.rows.map((r) => r.table_name));
+          const missingTables = expectedTables.filter((t) => !existingSet.has(t));
+          const schemaReady = missingTables.length === 0;
+          const canCreateSchema = Boolean(privRes.rows[0]?.can_create);
           dbCheck = {
             connected: true,
             schemaReady,
             canCreateSchema,
+            ...(missingTables.length > 0 ? { missingTables } : {}),
             hint: schemaReady
               ? null
               : canCreateSchema
-                ? 'Schema tables will auto-initialize on first request.'
+                ? `Missing ${missingTables.length} table(s); will auto-initialize on first request.`
                 : 'Schema tables are missing and the current database user lacks CREATE privilege on schema public.',
           };
         } catch (err) {
@@ -89,7 +119,7 @@ export function createExpressApp(options: ExpressAppOptions = {}) {
               ? 'SSL required (set ?sslmode=require or SQL_SSL=true)'
               : /enotfound|eai_again/i.test(msg)
                 ? 'Database host unreachable'
-                : 'Database connection failed';
+                : `Database connection failed: ${msg.slice(0, 120)}`;
           dbCheck = { connected: false, schemaReady: false, hint };
         }
       }

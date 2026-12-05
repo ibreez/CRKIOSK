@@ -75,8 +75,17 @@ export function getStorageCredentialWarning(): string | null {
     return 'S3_BUCKET, S3_ACCESS_KEY_ID, or S3_SECRET_ACCESS_KEY is missing.';
   }
   if (cfg.isR2) {
-    if (cfg.accessKeyId.length !== 32 || cfg.secretAccessKey.length !== 64) {
-      return `Invalid Cloudflare R2 S3 credentials: S3_ACCESS_KEY_ID must be 32 characters (currently ${cfg.accessKeyId.length}) and S3_SECRET_ACCESS_KEY must be 64 characters (currently ${cfg.secretAccessKey.length}). Use the S3 Access Key ID & Secret Access Key from R2 → Manage R2 API Tokens, not the Cloudflare API Token value.`;
+    const problems: string[] = [];
+    if (cfg.accessKeyId.length !== 32) {
+      problems.push(`S3_ACCESS_KEY_ID must be 32 characters (currently ${cfg.accessKeyId.length})`);
+    }
+    if (cfg.secretAccessKey.length !== 64) {
+      problems.push(
+        `S3_SECRET_ACCESS_KEY must be 64 characters (currently ${cfg.secretAccessKey.length})`
+      );
+    }
+    if (problems.length > 0) {
+      return `Invalid Cloudflare R2 S3 credentials in this environment: ${problems.join(' and ')}. Update the environment secret(s) with the S3 credentials from Cloudflare R2 → Manage R2 API Tokens (not the 53-char Cloudflare API Token value).`;
     }
     if (cfg.accessKeyId === cfg.secretAccessKey) {
       return 'S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are identical; set each to its separate R2 S3 credential.';
