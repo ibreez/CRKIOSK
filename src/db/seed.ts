@@ -248,27 +248,87 @@ const BOOTSTRAP_STATEMENTS = BOOTSTRAP_SCHEMA_SQL.split(/;\s*(?:\r?\n|$)/)
   .map((s) => s.trim())
   .filter(Boolean);
 
+const CORE_COLUMN_UPGRADE_STATEMENTS = [
+  'ALTER TABLE "roles" ADD COLUMN IF NOT EXISTS "description" text',
+  'ALTER TABLE "roles" ADD COLUMN IF NOT EXISTS "permissions" jsonb DEFAULT \'[]\'::jsonb NOT NULL',
+  'ALTER TABLE "roles" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL',
+  'ALTER TABLE "roles" ADD COLUMN IF NOT EXISTS "updated_at" timestamp with time zone DEFAULT now() NOT NULL',
+  'CREATE UNIQUE INDEX IF NOT EXISTS "roles_name_uidx" ON "roles" ("name")',
+  'ALTER TABLE "outlets" ADD COLUMN IF NOT EXISTS "code" text',
+  'ALTER TABLE "outlets" ADD COLUMN IF NOT EXISTS "timezone" text DEFAULT \'Asia/Male\' NOT NULL',
+  'ALTER TABLE "outlets" ADD COLUMN IF NOT EXISTS "address" text',
+  'ALTER TABLE "outlets" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL',
+  'ALTER TABLE "outlets" ADD COLUMN IF NOT EXISTS "updated_at" timestamp with time zone DEFAULT now() NOT NULL',
+  'ALTER TABLE "outlets" ADD COLUMN IF NOT EXISTS "deleted_at" timestamp with time zone',
+  'CREATE UNIQUE INDEX IF NOT EXISTS "outlets_code_uidx" ON "outlets" ("code")',
+  'ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "uid" text',
+  'ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "email" text',
+  'ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "display_name" text',
+  'ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "role_id" uuid REFERENCES "roles"("id")',
+  'ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "outlet_id" uuid REFERENCES "outlets"("id")',
+  'ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "is_active" boolean DEFAULT true NOT NULL',
+  'ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "last_login_at" timestamp with time zone',
+  'ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL',
+  'ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "updated_at" timestamp with time zone DEFAULT now() NOT NULL',
+  'CREATE UNIQUE INDEX IF NOT EXISTS "users_uid_uidx" ON "users" ("uid")',
+];
+
+async function runStatementWithContext(stmt: string) {
+  try {
+    await pool.query(stmt);
+  } catch (err) {
+    const preview = stmt.split('\n')[0]?.slice(0, 80) || 'DDL statement';
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new Error(`Schema bootstrap failed at "${preview}": ${msg}`, { cause: err });
+  }
+}
+
 async function ensureDatabaseSchema(): Promise<void> {
   if (schemaVerified) return;
-  const check = await pool.query<{ cnt: number }>(
-    `SELECT count(*)::int AS cnt FROM information_schema.tables
-     WHERE table_schema = 'public'
-       AND table_name IN (
-         'roles','outlets','users','playlists','media','playlist_items',
-         'devices','device_tokens','schedules','publish_jobs',
-         'device_sync_logs','device_commands','activity_logs','application_settings'
-       )`
+  const [tblCheck, colCheck] = await Promise.all([
+    pool.query<{ cnt: number }>(
+      `SELECT count(*)::int AS cnt FROM information_schema.tables
+       WHERE table_schema = 'public'
+         AND table_name IN (
+           'roles','outlets','users','playlists','media','playlist_items',
+           'devices','device_tokens','schedules','publish_jobs',
+           'device_sync_logs','device_commands','activity_logs','application_settings'
+         )`
+    ),
+    pool.query<{ table_name: string; column_name: string; data_type: string }>(
+      `SELECT table_name, column_name, data_type FROM information_schema.columns
+       WHERE table_schema = 'public'
+         AND table_name IN ('roles', 'outlets', 'users')
+         AND column_name IN ('id', 'uid', 'role_id')`
+    ),
+  ]);
+
+  const usersHasUid = colCheck.rows.some(
+    (r) => r.table_name === 'users' && r.column_name === 'uid'
   );
-  if ((check.rows[0]?.cnt ?? 0) < 14) {
-    console.warn('[db] Initializing missing database schema tables...');
+  const usersHasRoleId = colCheck.rows.some(
+    (r) => r.table_name === 'users' && r.column_name === 'role_id'
+  );
+
+  for (const row of colCheck.rows) {
+    if (row.column_name === 'id' && row.data_type !== 'uuid') {
+      throw new Error(
+        `Pre-existing table "public.${row.table_name}" has column "id" of type "${row.data_type}" instead of "uuid". Connect a clean Neon database/branch for BistroScreen.`
+      );
+    }
+  }
+
+  if ((tblCheck.rows[0]?.cnt ?? 0) < 14 || !usersHasUid || !usersHasRoleId) {
+    console.warn('[db] Initializing or upgrading database schema tables...');
+    // First ensure roles, outlets, users tables & missing columns exist before indexes or FK tables
+    for (const stmt of BOOTSTRAP_STATEMENTS.slice(0, 4)) {
+      await runStatementWithContext(stmt);
+    }
+    for (const patchStmt of CORE_COLUMN_UPGRADE_STATEMENTS) {
+      await runStatementWithContext(patchStmt);
+    }
     for (const stmt of BOOTSTRAP_STATEMENTS) {
-      try {
-        await pool.query(stmt);
-      } catch (err) {
-        const preview = stmt.split('\n')[0]?.slice(0, 80) || 'DDL statement';
-        const msg = err instanceof Error ? err.message : String(err);
-        throw new Error(`Schema bootstrap failed at "${preview}": ${msg}`, { cause: err });
-      }
+      await runStatementWithContext(stmt);
     }
   }
   schemaVerified = true;

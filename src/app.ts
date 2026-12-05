@@ -88,28 +88,38 @@ export function createExpressApp(options: ExpressAppOptions = {}) {
             'activity_logs',
             'application_settings',
           ];
-          const [privRes, tblRes] = await Promise.all([
+          const [privRes, tblRes, colRes] = await Promise.all([
             pool.query<{ can_create: boolean }>(
               "SELECT has_schema_privilege(current_user, 'public', 'CREATE') AS can_create"
             ),
             pool.query<{ table_name: string }>(
               "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
             ),
+            pool.query<{ column_name: string; data_type: string }>(
+              "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name IN ('id', 'uid')"
+            ),
           ]);
           const existingSet = new Set(tblRes.rows.map((r) => r.table_name));
           const missingTables = expectedTables.filter((t) => !existingSet.has(t));
-          const schemaReady = missingTables.length === 0;
+          const usersIdCol = colRes.rows.find((c) => c.column_name === 'id');
+          const usersHasUid = colRes.rows.some((c) => c.column_name === 'uid');
+          const incompatibleUsersId =
+            usersIdCol && usersIdCol.data_type !== 'uuid' ? usersIdCol.data_type : null;
+          const schemaReady =
+            missingTables.length === 0 && !incompatibleUsersId && (usersHasUid || !existingSet.has('users'));
           const canCreateSchema = Boolean(privRes.rows[0]?.can_create);
           dbCheck = {
             connected: true,
             schemaReady,
             canCreateSchema,
             ...(missingTables.length > 0 ? { missingTables } : {}),
-            hint: schemaReady
-              ? null
-              : canCreateSchema
-                ? `Missing ${missingTables.length} table(s); will auto-initialize on first request.`
-                : 'Schema tables are missing and the current database user lacks CREATE privilege on schema public.',
+            hint: incompatibleUsersId
+              ? `Existing "users" table has "id" type "${incompatibleUsersId}" instead of "uuid". Use a clean Neon database/branch.`
+              : schemaReady
+                ? null
+                : canCreateSchema
+                  ? `Schema needs initialization (${missingTables.length} missing table(s)); will auto-initialize on first request.`
+                  : 'Schema tables are missing and the current database user lacks CREATE privilege on schema public.',
           };
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
