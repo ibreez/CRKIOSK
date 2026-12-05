@@ -56,6 +56,16 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
   const socketRef = useRef<Socket | null>(null);
   const syncInFlightRef = useRef(false);
   const objectUrlsRef = useRef<string[]>([]);
+  const activePlaylistRef = useRef<ManifestPlaylist | null>(null);
+  const currentIndexRef = useRef(0);
+
+  useEffect(() => {
+    activePlaylistRef.current = activePlaylist;
+  }, [activePlaylist]);
+
+  useEffect(() => {
+    currentIndexRef.current = currentIndex;
+  }, [currentIndex]);
 
   // Cleanup blob URLs on unmount
   useEffect(() => {
@@ -230,6 +240,9 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
       syncInFlightRef.current = true;
       setSyncingNow(true);
 
+      let targetPlaylistId: string | undefined;
+      let targetVersion = 0;
+
       try {
         const res = await fetch('/api/player/manifest', {
           headers: { Authorization: `Bearer ${credentials.deviceToken}` },
@@ -250,40 +263,65 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
         const targetPl = nextManifest.effective.playlistId
           ? nextManifest.playlistsById[nextManifest.effective.playlistId]
           : null;
-        const targetVersion = targetPl?.version ?? 0;
+        targetPlaylistId = targetPl?.id;
+        targetVersion = targetPl?.version ?? 0;
 
         await reportSyncStatus(credentials, {
           publishJobId,
-          playlistId: targetPl?.id,
+          playlistId: targetPlaylistId,
           targetVersion,
           status: 'downloading',
         });
 
-        const stats = await synchronizeManifestAtomically(nextManifest, (prog) => {
-          reportSyncStatus(credentials, {
-            publishJobId,
-            playlistId: targetPl?.id,
-            targetVersion,
-            status: 'downloading',
-            ...prog,
-          });
-        });
+        const stats = await synchronizeManifestAtomically(
+          nextManifest,
+          (prog) => {
+            reportSyncStatus(credentials, {
+              publishJobId,
+              playlistId: targetPlaylistId,
+              targetVersion,
+              status: 'downloading',
+              ...prog,
+            });
+          },
+          credentials.deviceToken
+        );
 
-        // Commit updated manifest in state only after all files verified
+        // Always commit manifest so cached items and online streams play immediately
         setManifest(nextManifest);
-        setLastSyncText(new Date().toLocaleTimeString());
 
-        await reportSyncStatus(credentials, {
-          publishJobId,
-          playlistId: targetPl?.id,
-          targetVersion,
-          status: 'completed',
-          ...stats,
-        });
+        if (stats.failedCount > 0) {
+          setLastSyncText('Partial (Online)');
+          await reportSyncStatus(credentials, {
+            publishJobId,
+            playlistId: targetPlaylistId,
+            targetVersion,
+            status: 'failed',
+            filesTotal: stats.filesTotal,
+            filesDownloaded: stats.filesDownloaded,
+            bytesDownloaded: stats.bytesDownloaded,
+            errorMessage: stats.errors
+              .map((e) => `${e.title}: ${e.error}`)
+              .join('; ')
+              .slice(0, 480),
+          });
+        } else {
+          setLastSyncText(new Date().toLocaleTimeString());
+          await reportSyncStatus(credentials, {
+            publishJobId,
+            playlistId: targetPlaylistId,
+            targetVersion,
+            status: 'completed',
+            filesTotal: stats.filesTotal,
+            filesDownloaded: stats.filesDownloaded,
+            bytesDownloaded: stats.bytesDownloaded,
+          });
+        }
       } catch (err) {
         await reportSyncStatus(credentials, {
           publishJobId,
-          targetVersion: 0,
+          playlistId: targetPlaylistId,
+          targetVersion,
           status: 'failed',
           errorMessage: err instanceof Error ? err.message : 'Sync failed',
         });
@@ -410,11 +448,13 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
     const runHttpPollCycle = async () => {
       const storage = await estimateStorageUsageMb();
       if (storage) setStorageStats(storage);
-      const currentItemTitle = activePlaylist?.items[currentIndex]?.title;
+      const pl = activePlaylistRef.current;
+      const idx = currentIndexRef.current;
+      const currentItemTitle = pl?.items[idx]?.title;
 
       const hbPayload = {
         currentMediaItem: currentItemTitle,
-        currentPlaylistVersion: activePlaylist?.version ?? 0,
+        currentPlaylistVersion: pl?.version ?? 0,
         availableStorageMb: storage?.availableMb,
         usedStorageMb: storage?.usedMb,
         screenResolution: `${window.screen.width}x${window.screen.height}`,
@@ -434,12 +474,22 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
           body: JSON.stringify(hbPayload),
         }).catch(() => undefined);
 
+        let syncedViaCommand = false;
         const cmdRes = await fetch('/api/player/commands', {
           headers: { Authorization: `Bearer ${credentials.deviceToken}` },
         }).catch(() => null);
         if (cmdRes?.ok) {
           const cmdData = await cmdRes.json();
           for (const cmd of cmdData.commands || []) {
+            if (
+              cmd.commandType === 'sync' ||
+              cmd.commandType === 'change_playlist' ||
+              cmd.commandType === 'emergency_promo' ||
+              cmd.commandType === 'clear_emergency' ||
+              cmd.commandType === 'clear_cache'
+            ) {
+              syncedViaCommand = true;
+            }
             await executeCommand({
               commandId: cmd.id,
               commandType: cmd.commandType,
@@ -447,7 +497,9 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
             });
           }
         }
-        await syncManifest();
+        if (!syncedViaCommand) {
+          await syncManifest();
+        }
       }
     };
 
@@ -518,7 +570,7 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
       socket?.disconnect();
       socketRef.current = null;
     };
-  }, [credentials, executeCommand, syncManifest, activePlaylist, currentIndex]);
+  }, [credentials, executeCommand, syncManifest]);
 
   // Slide advancement for images
   const playlistItems = useMemo(() => activePlaylist?.items || [], [activePlaylist]);

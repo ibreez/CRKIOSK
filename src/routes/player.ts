@@ -4,12 +4,13 @@ import { Router } from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { z } from 'zod';
 import { db } from '../db/index.ts';
-import { deviceCommands, devices } from '../db/schema.ts';
+import { deviceCommands, devices, media } from '../db/schema.ts';
 import { ensureSeeded } from '../db/seed.ts';
 import { requireDeviceAuth, type DeviceRequest } from '../middleware/auth.ts';
 import { buildDeviceManifest } from '../services/manifest.ts';
 import { claimTokenHandoff, generatePairingCode } from '../services/pairingHandoff.ts';
 import { broadcastAdminEvent, recordDeviceSyncUpdate } from '../services/realtime.ts';
+import { deliverMediaObjectToResponse } from '../services/storage.ts';
 
 const router = Router();
 
@@ -203,6 +204,40 @@ router.get('/manifest', requireDeviceAuth, async (req: DeviceRequest, res) => {
   } catch (error) {
     console.error('GET /api/player/manifest failed:', error);
     res.status(500).json({ error: 'Failed to build device manifest' });
+  }
+});
+
+router.get('/media/:mediaId', requireDeviceAuth, async (req: DeviceRequest, res) => {
+  try {
+    const mediaId = String(req.params.mediaId || '').trim();
+    if (!mediaId) {
+      return res.status(400).json({ error: 'Missing mediaId' });
+    }
+
+    const rows = await db
+      .select()
+      .from(media)
+      .where(and(eq(media.id, mediaId), isNull(media.deletedAt)))
+      .limit(1);
+
+    const asset = rows[0];
+    if (!asset) {
+      return res.status(404).json({ error: 'Media asset not found' });
+    }
+
+    return await deliverMediaObjectToResponse(
+      asset.storageProvider,
+      asset.storageKey,
+      asset.mimeType,
+      asset.fileSizeBytes,
+      req,
+      res
+    );
+  } catch (error) {
+    console.error('GET /api/player/media/:mediaId failed:', error);
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Failed to stream media asset' });
+    }
   }
 });
 

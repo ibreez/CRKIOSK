@@ -296,20 +296,12 @@ export async function getSignedDownloadUrl(
   return `/api/storage/signed/${encodeURIComponent(token)}`;
 }
 
-export async function streamLocalSignedMedia(req: Request, res: Response) {
-  const rawToken = String(req.params.token || '');
-  const verified = verifyLocalSignedToken(rawToken);
-  if (!verified) {
-    return res.status(403).json({ error: 'Invalid or expired media download signature' });
-  }
-
-  let filePath: string;
-  try {
-    filePath = safeLocalPath(verified.storageKey);
-  } catch {
-    return res.status(400).json({ error: 'Invalid media key' });
-  }
-
+async function streamFileWithRange(
+  filePath: string,
+  mimeType: string,
+  req: Request,
+  res: Response
+) {
   let stat: fs.Stats;
   try {
     stat = await fsp.stat(filePath);
@@ -321,7 +313,7 @@ export async function streamLocalSignedMedia(req: Request, res: Response) {
   const range = req.headers.range;
 
   res.setHeader('Accept-Ranges', 'bytes');
-  res.setHeader('Content-Type', verified.mimeType);
+  res.setHeader('Content-Type', mimeType);
   res.setHeader('Cache-Control', 'private, max-age=300');
 
   if (range) {
@@ -347,6 +339,85 @@ export async function streamLocalSignedMedia(req: Request, res: Response) {
   res.status(200);
   res.setHeader('Content-Length', String(totalSize));
   fs.createReadStream(filePath).pipe(res);
+}
+
+export async function streamLocalSignedMedia(req: Request, res: Response) {
+  const rawToken = String(req.params.token || '');
+  const verified = verifyLocalSignedToken(rawToken);
+  if (!verified) {
+    return res.status(403).json({ error: 'Invalid or expired media download signature' });
+  }
+
+  let filePath: string;
+  try {
+    filePath = safeLocalPath(verified.storageKey);
+  } catch {
+    return res.status(400).json({ error: 'Invalid media key' });
+  }
+
+  return streamFileWithRange(filePath, verified.mimeType, req, res);
+}
+
+export async function deliverMediaObjectToResponse(
+  provider: string,
+  storageKey: string,
+  mimeType: string,
+  fileSizeBytes: number,
+  req: Request,
+  res: Response
+) {
+  const cfg = getNormalizedS3Config();
+  if ((provider === 'r2' || provider === 's3') && cfg.bucket) {
+    if (isServerless && fileSizeBytes > 5 * 1024 * 1024) {
+      if (req.query.proxy === '1') {
+        return res.status(413).json({
+          error:
+            'File exceeds serverless 5 MB proxy limit. Enable GET/HEAD CORS on your R2/S3 bucket for direct kiosk caching.',
+        });
+      }
+      const signedUrl = await getSignedDownloadUrl(provider, storageKey, mimeType, 900);
+      return res.redirect(302, signedUrl);
+    }
+
+    const s3 = createS3Client(true);
+    if (!s3) {
+      return res.status(503).json({ error: 'Cloud storage client is not configured.' });
+    }
+
+    const range = typeof req.headers.range === 'string' ? req.headers.range : undefined;
+    const obj = await s3.send(
+      new GetObjectCommand({
+        Bucket: cfg.bucket,
+        Key: storageKey,
+        ...(range ? { Range: range } : {}),
+      })
+    );
+
+    const bytes = obj.Body ? await obj.Body.transformToByteArray() : new Uint8Array(0);
+    const buffer = Buffer.from(bytes);
+
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Type', mimeType || obj.ContentType || 'application/octet-stream');
+    res.setHeader('Cache-Control', 'private, max-age=300');
+
+    if (range && obj.ContentRange) {
+      res.status(206);
+      res.setHeader('Content-Range', obj.ContentRange);
+      res.setHeader('Content-Length', String(buffer.byteLength));
+    } else {
+      res.status(200);
+      res.setHeader('Content-Length', String(buffer.byteLength));
+    }
+    return res.send(buffer);
+  }
+
+  let filePath: string;
+  try {
+    filePath = safeLocalPath(storageKey);
+  } catch {
+    return res.status(400).json({ error: 'Invalid media key' });
+  }
+  return streamFileWithRange(filePath, mimeType, req, res);
 }
 
 export interface StorageDiagnosticResult {
