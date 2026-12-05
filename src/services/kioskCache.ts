@@ -227,7 +227,9 @@ export async function synchronizeManifestAtomically(
   let bytesDownloaded = 0;
   const filesTotal = needed.length;
   const errors: Array<{ mediaId: string; title: string; error: string }> = [];
-  onProgress?.({ filesTotal, filesDownloaded, bytesDownloaded });
+  if (filesTotal > 0) {
+    onProgress?.({ filesTotal, filesDownloaded, bytesDownloaded });
+  }
 
   // Download missing/modified files with bounded concurrency
   const concurrency = Math.max(1, Math.min(4, manifest.security.maxDownloadConcurrency || 2));

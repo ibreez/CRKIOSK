@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Maximize2, RefreshCw, Tv, Wifi, WifiOff } from 'lucide-react';
 import { io, type Socket } from 'socket.io-client';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import { useScreenWakeLock } from '../../hooks/useScreenWakeLock';
 import {
   clearAllKioskMediaCache,
   clearKioskCredentials,
@@ -23,6 +24,7 @@ import { Button, Card, Input } from '../ui/Primitives';
 
 export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk }) => {
   const isOnline = useOnlineStatus();
+  const wakeLockStatus = useScreenWakeLock(true);
   const [credentials, setCredentials] = useState<KioskCredentials | null>(null);
   const [booting, setBooting] = useState(true);
 
@@ -58,6 +60,9 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
   const objectUrlsRef = useRef<string[]>([]);
   const activePlaylistRef = useRef<ManifestPlaylist | null>(null);
   const currentIndexRef = useRef(0);
+  const lastSyncedManifestVersionRef = useRef<string | null>(null);
+  const lastSyncSucceededRef = useRef(false);
+  const [mediaReloadNonce, setMediaReloadNonce] = useState(0);
 
   useEffect(() => {
     activePlaylistRef.current = activePlaylist;
@@ -235,7 +240,7 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
 
   // Sync manifest atomically without interrupting current playback
   const syncManifest = useCallback(
-    async (publishJobId?: string) => {
+    async (publishJobId?: string, forceReport = false) => {
       if (!credentials || syncInFlightRef.current) return;
       syncInFlightRef.current = true;
       setSyncingNow(true);
@@ -266,12 +271,8 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
         targetPlaylistId = targetPl?.id;
         targetVersion = targetPl?.version ?? 0;
 
-        await reportSyncStatus(credentials, {
-          publishJobId,
-          playlistId: targetPlaylistId,
-          targetVersion,
-          status: 'downloading',
-        });
+        const manifestChanged =
+          nextManifest.manifestVersion !== lastSyncedManifestVersionRef.current;
 
         const stats = await synchronizeManifestAtomically(
           nextManifest,
@@ -291,6 +292,7 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
         setManifest(nextManifest);
 
         if (stats.failedCount > 0) {
+          lastSyncSucceededRef.current = false;
           setLastSyncText('Partial (Online)');
           await reportSyncStatus(credentials, {
             publishJobId,
@@ -306,18 +308,31 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
               .slice(0, 480),
           });
         } else {
+          const shouldReportCompleted =
+            forceReport ||
+            Boolean(publishJobId) ||
+            manifestChanged ||
+            !lastSyncSucceededRef.current ||
+            stats.filesDownloaded > 0;
+
+          lastSyncedManifestVersionRef.current = nextManifest.manifestVersion;
+          lastSyncSucceededRef.current = true;
           setLastSyncText(new Date().toLocaleTimeString());
-          await reportSyncStatus(credentials, {
-            publishJobId,
-            playlistId: targetPlaylistId,
-            targetVersion,
-            status: 'completed',
-            filesTotal: stats.filesTotal,
-            filesDownloaded: stats.filesDownloaded,
-            bytesDownloaded: stats.bytesDownloaded,
-          });
+
+          if (shouldReportCompleted) {
+            await reportSyncStatus(credentials, {
+              publishJobId,
+              playlistId: targetPlaylistId,
+              targetVersion,
+              status: 'completed',
+              filesTotal: stats.filesTotal,
+              filesDownloaded: stats.filesDownloaded,
+              bytesDownloaded: stats.bytesDownloaded,
+            });
+          }
         }
       } catch (err) {
+        lastSyncSucceededRef.current = false;
         await reportSyncStatus(credentials, {
           publishJobId,
           playlistId: targetPlaylistId,
@@ -398,17 +413,27 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
       if (!credentials) return;
       let status: 'acknowledged' | 'failed' = 'acknowledged';
       let resultMessage = 'Executed';
+      let shouldReloadAfterAck = false;
 
       try {
-        if (cmd.commandType === 'sync' || cmd.commandType === 'change_playlist' || cmd.commandType === 'emergency_promo' || cmd.commandType === 'clear_emergency') {
-          await syncManifest();
+        if (
+          cmd.commandType === 'sync' ||
+          cmd.commandType === 'change_playlist' ||
+          cmd.commandType === 'emergency_promo' ||
+          cmd.commandType === 'clear_emergency'
+        ) {
+          await syncManifest(undefined, true);
         } else if (cmd.commandType === 'restart_playback') {
           setCurrentIndex(0);
+          setMediaReloadNonce((n) => n + 1);
         } else if (cmd.commandType === 'clear_cache') {
           await clearAllKioskMediaCache();
-          await syncManifest();
+          lastSyncedManifestVersionRef.current = null;
+          lastSyncSucceededRef.current = false;
+          await syncManifest(undefined, true);
         } else if (cmd.commandType === 'reboot_app') {
-          window.location.reload();
+          shouldReloadAfterAck = true;
+          resultMessage = 'Reloading kiosk application';
         } else if (cmd.commandType === 'test_command') {
           resultMessage = String(cmd.payload?.message || 'Test command acknowledged');
         }
@@ -432,6 +457,14 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
           },
           body: JSON.stringify({ status, resultMessage }),
         }).catch(() => undefined);
+      }
+
+      if (shouldReloadAfterAck) {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration().catch(() => undefined);
+          await reg?.update().catch(() => undefined);
+        }
+        window.location.reload();
       }
     },
     [credentials, syncManifest]
@@ -753,22 +786,34 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
         >
           {currentItem.mediaType === 'video' ? (
             <video
-              key={`${currentItem.itemId}-${currentIndex}`}
+              key={`${currentItem.itemId}-${currentIndex}-${mediaReloadNonce}`}
               src={resolvedUrls[currentItem.mediaId] || currentItem.downloadUrl}
               autoPlay
               muted
               playsInline
               onEnded={advanceSlide}
-              onError={advanceSlide}
+              onError={() => {
+                if (playlistItems.length > 1) {
+                  advanceSlide();
+                } else {
+                  window.setTimeout(() => setMediaReloadNonce((n) => n + 1), 4000);
+                }
+              }}
               className="h-full w-full object-cover"
             />
           ) : (
             <img
-              key={`${currentItem.itemId}-${currentIndex}`}
+              key={`${currentItem.itemId}-${currentIndex}-${mediaReloadNonce}`}
               src={resolvedUrls[currentItem.mediaId] || currentItem.downloadUrl}
-              alt={currentItem.title}
+              alt=""
               referrerPolicy="no-referrer"
-              onError={advanceSlide}
+              onError={() => {
+                if (playlistItems.length > 1) {
+                  advanceSlide();
+                } else {
+                  window.setTimeout(() => setMediaReloadNonce((n) => n + 1), 4000);
+                }
+              }}
               className="h-full w-full object-cover"
             />
           )}
@@ -877,6 +922,18 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
                 <p className="mt-1 font-mono text-white">
                   {storageStats ? `${storageStats.availableMb} MB` : '—'}
                 </p>
+              </div>
+              <div className="col-span-2 rounded-lg border border-slate-800 bg-slate-950 p-3 flex items-center justify-between">
+                <span className="text-slate-400">Screen Wake Lock</span>
+                <span className="font-mono text-white">
+                  {wakeLockStatus === 'wake-lock'
+                    ? 'Active (Native Wake Lock)'
+                    : wakeLockStatus === 'video-fallback'
+                      ? 'Active (Playback Keep-Awake)'
+                      : wakeLockStatus === 'pending-gesture'
+                        ? 'Tap screen once to activate'
+                        : 'Inactive'}
+                </span>
               </div>
             </div>
 

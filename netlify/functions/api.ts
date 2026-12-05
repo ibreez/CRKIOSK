@@ -7,7 +7,7 @@ function getHandler() {
   if (!cachedHandler) {
     const app = createExpressApp({ serverless: true });
     cachedHandler = serverless(app, {
-      binary: ['image/*', 'video/*', 'application/octet-stream'],
+      binary: ['image/*', 'video/*', 'audio/*', 'application/octet-stream'],
     });
   }
   return cachedHandler;

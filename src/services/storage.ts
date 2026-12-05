@@ -368,11 +368,11 @@ export async function deliverMediaObjectToResponse(
 ) {
   const cfg = getNormalizedS3Config();
   if ((provider === 'r2' || provider === 's3') && cfg.bucket) {
-    if (isServerless && fileSizeBytes > 5 * 1024 * 1024) {
+    if (isServerless && fileSizeBytes > 4 * 1024 * 1024) {
       if (req.query.proxy === '1') {
         return res.status(413).json({
           error:
-            'File exceeds serverless 5 MB proxy limit. Enable GET/HEAD CORS on your R2/S3 bucket for direct kiosk caching.',
+            'File exceeds serverless 4 MB proxy limit. Enable GET/HEAD CORS on your R2/S3 bucket for direct kiosk caching.',
         });
       }
       const signedUrl = await getSignedDownloadUrl(provider, storageKey, mimeType, 900);
