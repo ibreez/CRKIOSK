@@ -57,3 +57,160 @@
 .kiosk-cursor-hidden * {
   cursor: none;
 }
+
+/* Fine-dining digital signage slide transitions */
+@keyframes bsTransFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bsTransKenBurnsIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bsKenBurnsDrift {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.065) translate3d(-1.4%, -0.8%, 0);
+  }
+}
+
+@keyframes bsTransWarmDissolveIn {
+  0% {
+    opacity: 0;
+    filter: blur(8px) brightness(0.86) sepia(0.18);
+    transform: scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0) brightness(1) sepia(0);
+    transform: scale(1);
+  }
+}
+
+@keyframes bsTransSilkVeilIn {
+  0% {
+    opacity: 0.45;
+    clip-path: inset(0 0 0 100%);
+    transform: translate3d(2.5%, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bsTransGlideUpIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 30px, 0) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes bsTransPlatePanIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(4%, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bsTransZoomSettleIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.075);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes bsTransIrisBloomIn {
+  0% {
+    opacity: 0.2;
+    clip-path: circle(8% at 50% 50%);
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    clip-path: circle(80% at 50% 50%);
+    transform: scale(1);
+  }
+}
+
+.bs-trans-fade {
+  animation: bsTransFadeIn 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bs-trans-ken_burns {
+  animation: bsTransKenBurnsIn 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bs-ken-burns-drift {
+  animation: bsKenBurnsDrift 14s linear forwards;
+  will-change: transform;
+}
+
+.bs-trans-warm_dissolve {
+  animation: bsTransWarmDissolveIn 1150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bs-trans-silk_veil {
+  animation: bsTransSilkVeilIn 950ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+
+.bs-trans-glide_up {
+  animation: bsTransGlideUpIn 850ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bs-trans-plate_pan {
+  animation: bsTransPlatePanIn 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bs-trans-zoom_settle {
+  animation: bsTransZoomSettleIn 1000ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bs-trans-iris_bloom {
+  animation: bsTransIrisBloomIn 1000ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bs-trans-none {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bs-trans-fade,
+  .bs-trans-ken_burns,
+  .bs-ken-burns-drift,
+  .bs-trans-warm_dissolve,
+  .bs-trans-silk_veil,
+  .bs-trans-glide_up,
+  .bs-trans-plate_pan,
+  .bs-trans-zoom_settle,
+  .bs-trans-iris_bloom {
+    animation: none !important;
+  }
+}

@@ -58,6 +58,13 @@ export function initRealtimeServer(httpServer: HttpServer): SocketIOServer {
 
       return next(new Error('Socket authentication required'));
     } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      if (code === 'auth/id-token-expired') {
+        return next(new Error('Authentication token expired'));
+      }
       console.error('Socket authentication error:', error);
       return next(new Error('Authentication failed'));
     }

@@ -85,12 +85,32 @@ function AppShell() {
         return;
       }
 
-      const token = await getIdToken();
-      if (!active || !token) return;
+      const initialToken = await getIdToken();
+      if (!active || !initialToken) return;
+
+      let forceTokenRefresh = false;
       socket = io({
         path: '/socket.io',
-        auth: { role: 'admin', token },
+        auth: (cb) => {
+          const shouldForce = forceTokenRefresh;
+          forceTokenRefresh = false;
+          getIdToken(shouldForce)
+            .then((freshToken) => {
+              cb({ role: 'admin', token: freshToken || '' });
+            })
+            .catch(() => {
+              cb({ role: 'admin', token: '' });
+            });
+        },
         reconnection: true,
+        reconnectionDelay: 2000,
+        reconnectionDelayMax: 15000,
+      });
+
+      socket.on('connect_error', (err) => {
+        if (/auth|token|expired/i.test(err.message)) {
+          forceTokenRefresh = true;
+        }
       });
 
       const bump = () => setSocketTick((prev) => prev + 1);

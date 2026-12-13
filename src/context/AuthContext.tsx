@@ -17,7 +17,7 @@ interface AuthContextValue {
   authError: string | null;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
-  getIdToken: () => Promise<string | null>;
+  getIdToken: (forceRefresh?: boolean) => Promise<string | null>;
   apiFetch: <T = unknown>(url: string, init?: RequestInit) => Promise<T>;
   refreshProfile: () => Promise<void>;
 }
@@ -32,25 +32,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const getIdToken = useCallback(async () => {
+  const getIdToken = useCallback(async (forceRefresh = false) => {
     const user = auth.currentUser;
     if (!user) return null;
-    return user.getIdToken();
+    return user.getIdToken(forceRefresh);
   }, []);
 
   const apiFetch = useCallback(
     async <T = unknown>(url: string, init?: RequestInit): Promise<T> => {
-      const token = await getIdToken();
-      if (!token) {
-        throw new Error('Authentication required. Please sign in.');
-      }
-      const headers = new Headers(init?.headers || {});
-      headers.set('Authorization', `Bearer ${token}`);
-      if (!(init?.body instanceof FormData) && !headers.has('Content-Type')) {
-        headers.set('Content-Type', 'application/json');
+      const executeRequest = async (forceRefresh: boolean) => {
+        const token = await getIdToken(forceRefresh);
+        if (!token) {
+          throw new Error('Authentication required. Please sign in.');
+        }
+        const headers = new Headers(init?.headers || {});
+        headers.set('Authorization', `Bearer ${token}`);
+        if (!(init?.body instanceof FormData) && !headers.has('Content-Type')) {
+          headers.set('Content-Type', 'application/json');
+        }
+        return fetch(url, { ...init, headers });
+      };
+
+      let res = await executeRequest(false);
+      if (res.status === 401 && auth.currentUser) {
+        res = await executeRequest(true);
       }
 
-      const res = await fetch(url, { ...init, headers });
       const text = await res.text();
       let data: Record<string, unknown> = {};
       try {

@@ -19,8 +19,10 @@ import {
 } from '../../services/kioskCache';
 import type { DeviceManifestPayload, ManifestMediaItem, ManifestPlaylist } from '../../services/manifest';
 import { resolveActiveScheduleForDevice } from '../../services/scheduler';
+import { normalizeTransitionType } from '../../lib/transitions';
 import { PWAInstallButton } from '../PWAInstallButton';
 import { Button, Card, Input } from '../ui/Primitives';
+import { SignageSlideStage } from './SignageSlideStage';
 
 export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk }) => {
   const isOnline = useOnlineStatus();
@@ -40,7 +42,6 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
   const [activePlaylist, setActivePlaylist] = useState<ManifestPlaylist | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [resolvedUrls, setResolvedUrls] = useState<Record<string, string>>({});
-  const [fadeVisible, setFadeVisible] = useState(true);
 
   // Sync & Socket telemetry (never rendered during normal playback)
   const [socketConnected, setSocketConnected] = useState(false);
@@ -613,17 +614,8 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
 
   const advanceSlide = useCallback(() => {
     if (playlistItems.length === 0) return;
-    const useFade = (currentItem?.transitionType || activePlaylist?.transitionType || 'fade') === 'fade';
-    if (useFade) {
-      setFadeVisible(false);
-      window.setTimeout(() => {
-        setCurrentIndex((prev) => (prev + 1) % playlistItems.length);
-        setFadeVisible(true);
-      }, 280);
-    } else {
-      setCurrentIndex((prev) => (prev + 1) % playlistItems.length);
-    }
-  }, [activePlaylist?.transitionType, currentItem?.transitionType, playlistItems.length]);
+    setCurrentIndex((prev) => (prev + 1) % playlistItems.length);
+  }, [playlistItems.length]);
 
   useEffect(() => {
     if (!currentItem || currentItem.mediaType === 'video') return;
@@ -779,45 +771,27 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
       )}
 
       {currentItem ? (
-        <div
-          className={`h-full w-full flex items-center justify-center transition-opacity duration-300 ${
-            fadeVisible ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          {currentItem.mediaType === 'video' ? (
-            <video
-              key={`${currentItem.itemId}-${currentIndex}-${mediaReloadNonce}`}
-              src={resolvedUrls[currentItem.mediaId] || currentItem.downloadUrl}
-              autoPlay
-              muted
-              playsInline
-              onEnded={advanceSlide}
-              onError={() => {
-                if (playlistItems.length > 1) {
-                  advanceSlide();
-                } else {
-                  window.setTimeout(() => setMediaReloadNonce((n) => n + 1), 4000);
-                }
-              }}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <img
-              key={`${currentItem.itemId}-${currentIndex}-${mediaReloadNonce}`}
-              src={resolvedUrls[currentItem.mediaId] || currentItem.downloadUrl}
-              alt=""
-              referrerPolicy="no-referrer"
-              onError={() => {
-                if (playlistItems.length > 1) {
-                  advanceSlide();
-                } else {
-                  window.setTimeout(() => setMediaReloadNonce((n) => n + 1), 4000);
-                }
-              }}
-              className="h-full w-full object-cover"
-            />
+        <SignageSlideStage
+          slide={{
+            slideKey: `${currentItem.itemId}-${currentIndex}-${mediaReloadNonce}`,
+            mediaType: currentItem.mediaType,
+            src: resolvedUrls[currentItem.mediaId] || currentItem.downloadUrl,
+            title: currentItem.title,
+          }}
+          transitionType={normalizeTransitionType(
+            currentItem.transitionType || activePlaylist?.transitionType,
+            'fade'
           )}
-        </div>
+          fit="cover"
+          onVideoEnded={advanceSlide}
+          onMediaError={() => {
+            if (playlistItems.length > 1) {
+              advanceSlide();
+            } else {
+              window.setTimeout(() => setMediaReloadNonce((n) => n + 1), 4000);
+            }
+          }}
+        />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center text-center text-slate-500 p-8">
           <Tv className="h-12 w-12 text-slate-700" />
