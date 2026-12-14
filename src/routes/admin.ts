@@ -1696,6 +1696,8 @@ const deviceCommandSchema = z.object({
   commandType: z.enum([
     'sync',
     'restart_playback',
+    'stop_playback',
+    'resume_playback',
     'clear_cache',
     'reboot_app',
     'test_command',
@@ -2068,6 +2070,23 @@ router.patch('/settings/kiosk', requirePermission('*'), async (req: AuthRequest,
       },
       ipAddress: getClientIp(req),
     });
+
+    if (parsed.data.newPin) {
+      const activeDevices = await db
+        .select({ id: devices.id })
+        .from(devices)
+        .where(isNull(devices.deletedAt));
+      if (activeDevices.length > 0) {
+        notifyDevicePublish(
+          activeDevices.map((d) => d.id),
+          {
+            publishJobId: '',
+            playlistId: '',
+            playlistVersion: 0,
+          }
+        );
+      }
+    }
 
     res.json({ updated: true });
   } catch (error) {

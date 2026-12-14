@@ -223,6 +223,7 @@ export async function buildDeviceManifest(deviceId: string): Promise<DeviceManif
   const versionComposite = [
     device.assignedPlaylistId || 'none',
     device.emergencyPlaylistId || 'none',
+    kioskPinSha256 ? `pin:${kioskPinSha256.slice(0, 12)}` : 'pin:default',
     ...Object.values(playlistsById)
       .sort((a, b) => a.id.localeCompare(b.id))
       .map((p) => `${p.id}:v${p.version}`),

@@ -58,6 +58,20 @@
   cursor: none;
 }
 
+.kiosk-surface-locked {
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kiosk-surface-locked * {
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Fine-dining digital signage slide transitions */
 @keyframes bsTransFadeIn {
   from {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { AdminLayout } from './components/admin/AdminLayout';
 import { DevicesView } from './components/admin/DevicesView';
@@ -19,6 +19,8 @@ function AppShell() {
   const [routeMode, setRouteMode] = useState<'admin' | 'player'>(() =>
     window.location.pathname.startsWith('/player') ? 'player' : 'admin'
   );
+  const routeModeRef = useRef(routeMode);
+  const kioskExitAllowedRef = useRef(false);
   const [activeSection, setActiveSection] = useState<AdminSection>('overview');
   const [publishPlaylistId, setPublishPlaylistId] = useState<string | null>(null);
   const [socketTick, setSocketTick] = useState(0);
@@ -26,6 +28,10 @@ function AppShell() {
     message: string;
     tone: 'success' | 'error' | 'info';
   } | null>(null);
+
+  useEffect(() => {
+    routeModeRef.current = routeMode;
+  }, [routeMode]);
 
   const showToast = useCallback(
     (message: string, tone: 'success' | 'error' | 'info' = 'info') => {
@@ -40,22 +46,42 @@ function AppShell() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Keep browser URL synced with SPA navigation
+  // Keep a guard entry in browser history while in kiosk mode so Back gestures trigger PIN check instead of exiting
+  useEffect(() => {
+    if (routeMode !== 'player') return;
+    window.history.replaceState({ kioskGuard: 1 }, '', '/player');
+    window.history.pushState({ kioskGuard: 2 }, '', '/player');
+  }, [routeMode]);
+
+  // Keep browser URL synced with SPA navigation, blocking unguarded exit from /player
   useEffect(() => {
     const onPopState = () => {
+      if (routeModeRef.current === 'player' && !kioskExitAllowedRef.current) {
+        window.history.pushState({ kioskGuard: 2 }, '', '/player');
+        window.dispatchEvent(new CustomEvent('bistroscreen:kiosk-back-attempt'));
+        return;
+      }
       setRouteMode(window.location.pathname.startsWith('/player') ? 'player' : 'admin');
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const navigateTo = (mode: 'admin' | 'player') => {
+  const navigateTo = useCallback((mode: 'admin' | 'player') => {
     const targetPath = mode === 'player' ? '/player' : '/';
+    if (mode === 'admin') {
+      kioskExitAllowedRef.current = true;
+    }
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
     setRouteMode(mode);
-  };
+    if (mode === 'admin') {
+      window.setTimeout(() => {
+        kioskExitAllowedRef.current = false;
+      }, 100);
+    }
+  }, []);
 
   // Real-time Socket.IO subscription (with clean HTTP polling fallback in serverless environments)
   useEffect(() => {

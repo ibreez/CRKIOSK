@@ -4,10 +4,12 @@ import {
   CheckCircle2,
   KeyRound,
   Monitor,
+  Play,
   Plus,
   RefreshCw,
   RotateCcw,
   ShieldOff,
+  Square,
   Terminal,
   Trash2,
 } from 'lucide-react';
@@ -505,6 +507,22 @@ export const DevicesView: React.FC<{
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   Request Sync
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => sendCommand(inspectTarget.id, 'resume_playback')}
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  Play
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => sendCommand(inspectTarget.id, 'stop_playback')}
+                >
+                  <Square className="h-3.5 w-3.5" />
+                  Stop
                 </Button>
                 <Button
                   size="sm"

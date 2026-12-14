@@ -13,6 +13,7 @@ interface SignageSlideStageProps {
   transitionType: SlideTransitionType;
   fit?: 'cover' | 'contain';
   videoControls?: boolean;
+  paused?: boolean;
   onVideoEnded?: () => void;
   onMediaError?: () => void;
 }
@@ -49,11 +50,13 @@ export const SignageSlideStage: React.FC<SignageSlideStageProps> = ({
   transitionType,
   fit = 'cover',
   videoControls = false,
+  paused = false,
   onVideoEnded,
   onMediaError,
 }) => {
   const [outgoingSlide, setOutgoingSlide] = useState<StageSlide | null>(null);
   const previousSlideRef = useRef<StageSlide | null>(null);
+  const activeVideoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
     const prev = previousSlideRef.current;
@@ -72,37 +75,59 @@ export const SignageSlideStage: React.FC<SignageSlideStageProps> = ({
     previousSlideRef.current = slide;
   }, [slide, transitionType]);
 
+  useEffect(() => {
+    const el = activeVideoRef.current;
+    if (!el || slide.mediaType !== 'video') return;
+    if (paused) {
+      el.pause();
+    } else {
+      el.play().catch(() => undefined);
+    }
+  }, [paused, slide.slideKey, slide.mediaType]);
+
   const objectFitClass = fit === 'contain' ? 'object-contain' : 'object-cover';
   const enterClass = TRANSITION_CLASS[transitionType] || 'bs-trans-fade';
   const exitClass = OUTGOING_CLASS[transitionType] || '';
   const driftClass =
-    transitionType === 'ken_burns'
-      ? 'bs-ken-burns-drift'
-      : transitionType === 'slow_sway'
-        ? 'bs-slow-sway-drift'
-        : '';
+    paused
+      ? ''
+      : transitionType === 'ken_burns'
+        ? 'bs-ken-burns-drift'
+        : transitionType === 'slow_sway'
+          ? 'bs-slow-sway-drift'
+          : '';
+  const nonInteractiveClass = videoControls ? '' : 'pointer-events-none select-none';
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-black">
+    <div
+      className={`relative h-full w-full overflow-hidden bg-black ${nonInteractiveClass}`}
+      onContextMenu={videoControls ? undefined : (e) => e.preventDefault()}
+    >
       {outgoingSlide && (
         <div
           key={`out-${outgoingSlide.slideKey}`}
           aria-hidden="true"
-          className={`absolute inset-0 z-0 flex items-center justify-center bg-black ${exitClass}`}
+          className={`pointer-events-none absolute inset-0 z-0 flex items-center justify-center bg-black ${exitClass}`}
         >
           {outgoingSlide.mediaType === 'video' ? (
             <video
               src={outgoingSlide.src}
               muted
               playsInline
-              className={`h-full w-full ${objectFitClass}`}
+              disablePictureInPicture
+              disableRemotePlayback
+              controlsList="nodownload noplaybackrate noremoteplayback nofullscreen"
+              tabIndex={-1}
+              draggable={false}
+              className={`h-full w-full ${objectFitClass} pointer-events-none select-none`}
             />
           ) : (
             <img
               src={outgoingSlide.src}
               alt=""
               referrerPolicy="no-referrer"
-              className={`h-full w-full ${objectFitClass}`}
+              draggable={false}
+              className={`h-full w-full ${objectFitClass} pointer-events-none select-none`}
             />
           )}
         </div>
@@ -114,22 +139,31 @@ export const SignageSlideStage: React.FC<SignageSlideStageProps> = ({
       >
         {slide.mediaType === 'video' ? (
           <video
+            ref={activeVideoRef}
             src={slide.src}
-            autoPlay
+            autoPlay={!paused}
             muted
             playsInline
             controls={videoControls}
+            disablePictureInPicture={!videoControls}
+            disableRemotePlayback={!videoControls}
+            controlsList={
+              videoControls ? undefined : 'nodownload noplaybackrate noremoteplayback nofullscreen'
+            }
+            tabIndex={videoControls ? 0 : -1}
+            draggable={false}
             onEnded={onVideoEnded}
             onError={onMediaError}
-            className={`h-full w-full ${objectFitClass}`}
+            className={`h-full w-full ${objectFitClass} ${nonInteractiveClass}`}
           />
         ) : (
           <img
             src={slide.src}
             alt=""
             referrerPolicy="no-referrer"
+            draggable={false}
             onError={onMediaError}
-            className={`h-full w-full ${objectFitClass} ${driftClass}`}
+            className={`h-full w-full ${objectFitClass} ${driftClass} ${nonInteractiveClass}`}
           />
         )}
       </div>

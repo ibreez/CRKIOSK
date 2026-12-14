@@ -11,6 +11,7 @@ import {
   Plus,
   Save,
   Send,
+  Square,
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -73,6 +74,7 @@ export const PlaylistsView: React.FC<{
   const [deleteTarget, setDeleteTarget] = useState<PlaylistRecord | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewIndex, setPreviewIndex] = useState(0);
+  const [previewPlaying, setPreviewPlaying] = useState(true);
 
   const loadData = useCallback(async () => {
     try {
@@ -119,7 +121,7 @@ export const PlaylistsView: React.FC<{
 
   // Live preview timer for images
   useEffect(() => {
-    if (!previewOpen || draftItems.length === 0) return;
+    if (!previewOpen || !previewPlaying || draftItems.length === 0) return;
     const current = draftItems[previewIndex];
     if (!current) return;
     if (current.media.mediaType === 'video') return; // video advances via onEnded
@@ -129,7 +131,7 @@ export const PlaylistsView: React.FC<{
       setPreviewIndex((prev) => (prev + 1) % draftItems.length);
     }, sec * 1000);
     return () => window.clearTimeout(timer);
-  }, [previewOpen, previewIndex, draftItems, editDefaultDuration]);
+  }, [previewOpen, previewPlaying, previewIndex, draftItems, editDefaultDuration]);
 
   const handleCreatePlaylist = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -355,6 +357,7 @@ export const PlaylistsView: React.FC<{
                     disabled={draftItems.length === 0}
                     onClick={() => {
                       setPreviewIndex(0);
+                      setPreviewPlaying(true);
                       setPreviewOpen(true);
                     }}
                   >
@@ -733,15 +736,41 @@ export const PlaylistsView: React.FC<{
                 )}
                 fit="contain"
                 videoControls
-                onVideoEnded={() => setPreviewIndex((prev) => (prev + 1) % draftItems.length)}
+                paused={!previewPlaying}
+                onVideoEnded={() => {
+                  if (previewPlaying) {
+                    setPreviewIndex((prev) => (prev + 1) % draftItems.length);
+                  }
+                }}
               />
             </div>
-            <div className="flex items-center justify-between gap-3 text-xs text-zinc-600">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-600">
               <span className="truncate">
                 {draftItems[previewIndex].media.title} ·{' '}
-                {getTransitionMeta(draftItems[previewIndex].transitionType || editTransition).label}
+                {getTransitionMeta(draftItems[previewIndex].transitionType || editTransition).label} ·{' '}
+                <strong className={previewPlaying ? 'text-emerald-700' : 'text-zinc-500'}>
+                  {previewPlaying ? 'Playing' : 'Stopped'}
+                </strong>
               </span>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Button
+                  size="sm"
+                  variant={previewPlaying ? 'outline' : 'primary'}
+                  disabled={previewPlaying}
+                  onClick={() => setPreviewPlaying(true)}
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  Play
+                </Button>
+                <Button
+                  size="sm"
+                  variant={previewPlaying ? 'danger' : 'outline'}
+                  disabled={!previewPlaying}
+                  onClick={() => setPreviewPlaying(false)}
+                >
+                  <Square className="h-3.5 w-3.5" />
+                  Stop
+                </Button>
                 <Button
                   size="sm"
                   variant="outline"

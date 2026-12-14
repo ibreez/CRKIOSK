@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Maximize2, RefreshCw, Tv, Wifi, WifiOff } from 'lucide-react';
+import { Delete, Maximize2, Play, RefreshCw, Square, Tv, Wifi, WifiOff } from 'lucide-react';
 import { io, type Socket } from 'socket.io-client';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useScreenWakeLock } from '../../hooks/useScreenWakeLock';
@@ -49,12 +49,19 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
   const [lastSyncText, setLastSyncText] = useState<string>('Never');
   const [storageStats, setStorageStats] = useState<{ usedMb: number; availableMb: number } | null>(null);
 
-  // Hidden 5-tap admin menu state
+  // Hidden 5-tap admin menu & playback state
   const tapTimestampsRef = useRef<number[]>([]);
   const [pinPromptOpen, setPinPromptOpen] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+  const [isPlaybackStopped, setIsPlaybackStopped] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('bistroscreen_kiosk_stopped') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const socketRef = useRef<Socket | null>(null);
   const syncInFlightRef = useRef(false);
@@ -64,6 +71,19 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
   const lastSyncedManifestVersionRef = useRef<string | null>(null);
   const lastSyncSucceededRef = useRef(false);
   const [mediaReloadNonce, setMediaReloadNonce] = useState(0);
+
+  const setStoppedState = useCallback((stopped: boolean) => {
+    setIsPlaybackStopped(stopped);
+    try {
+      if (stopped) {
+        window.localStorage.setItem('bistroscreen_kiosk_stopped', '1');
+      } else {
+        window.localStorage.removeItem('bistroscreen_kiosk_stopped');
+      }
+    } catch {
+      // Ignore storage quota / privacy mode restrictions
+    }
+  }, []);
 
   useEffect(() => {
     activePlaylistRef.current = activePlaylist;
@@ -425,8 +445,15 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
         ) {
           await syncManifest(undefined, true);
         } else if (cmd.commandType === 'restart_playback') {
+          setStoppedState(false);
           setCurrentIndex(0);
           setMediaReloadNonce((n) => n + 1);
+        } else if (cmd.commandType === 'stop_playback') {
+          setStoppedState(true);
+          resultMessage = 'Playback stopped';
+        } else if (cmd.commandType === 'resume_playback') {
+          setStoppedState(false);
+          resultMessage = 'Playback resumed';
         } else if (cmd.commandType === 'clear_cache') {
           await clearAllKioskMediaCache();
           lastSyncedManifestVersionRef.current = null;
@@ -468,7 +495,7 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
         window.location.reload();
       }
     },
-    [credentials, syncManifest]
+    [credentials, setStoppedState, syncManifest]
   );
 
   // Connect Socket.IO (when supported) + HTTP fallback polling + Heartbeat
@@ -618,38 +645,83 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
   }, [playlistItems.length]);
 
   useEffect(() => {
-    if (!currentItem || currentItem.mediaType === 'video') return;
+    if (!currentItem || currentItem.mediaType === 'video' || isPlaybackStopped) return;
     const sec = currentItem.durationSec || activePlaylist?.defaultImageDurationSec || 10;
     const timer = window.setTimeout(advanceSlide, sec * 1000);
     return () => window.clearTimeout(timer);
-  }, [currentItem, activePlaylist?.defaultImageDurationSec, advanceSlide]);
+  }, [currentItem, activePlaylist?.defaultImageDurationSec, advanceSlide, isPlaybackStopped]);
+
+  const openPinPrompt = useCallback(() => {
+    setPinInput('');
+    setPinError(null);
+    setPinPromptOpen(true);
+  }, []);
+
+  // Intercept Back / Escape attempts while paired so kiosk cannot be exited without PIN
+  useEffect(() => {
+    if (!credentials) return;
+    const onBackAttempt = () => {
+      if (!adminMenuOpen) {
+        openPinPrompt();
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !pinPromptOpen && !adminMenuOpen) {
+        e.preventDefault();
+        openPinPrompt();
+      }
+    };
+    window.addEventListener('bistroscreen:kiosk-back-attempt', onBackAttempt);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('bistroscreen:kiosk-back-attempt', onBackAttempt);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [adminMenuOpen, credentials, openPinPrompt, pinPromptOpen]);
 
   // Hidden 5-tap gesture in top-right corner
   const handleSecretCornerTap = () => {
     const now = Date.now();
-    const recent = tapTimestampsRef.current.filter((t) => now - t < 3000);
+    const recent = tapTimestampsRef.current.filter((t) => now - t < 4000);
     recent.push(now);
     tapTimestampsRef.current = recent;
     if (recent.length >= 5) {
       tapTimestampsRef.current = [];
-      setPinInput('');
-      setPinError(null);
-      setPinPromptOpen(true);
+      openPinPrompt();
+    }
+  };
+
+  const verifyPinCode = async (rawPin: string) => {
+    const cleaned = rawPin.replace(/\D/g, '').trim();
+    if (!cleaned) {
+      setPinError('Enter administrator PIN');
+      return;
+    }
+    try {
+      const enteredHash = await sha256HexFromBuffer(new TextEncoder().encode(cleaned).buffer);
+      const expectedHash = manifest?.security?.kioskPinSha256;
+      const fallbackHash = await sha256HexFromBuffer(new TextEncoder().encode('2580').buffer);
+      if (enteredHash === (expectedHash || fallbackHash)) {
+        setPinInput('');
+        setPinError(null);
+        setPinPromptOpen(false);
+        setAdminMenuOpen(true);
+      } else {
+        setPinError('Incorrect administrator PIN');
+      }
+    } catch {
+      setPinError('Unable to verify PIN');
     }
   };
 
   const handlePinVerify = async (e: React.FormEvent) => {
     e.preventDefault();
-    const enteredHash = await sha256HexFromBuffer(new TextEncoder().encode(pinInput.trim()).buffer);
-    const expectedHash = manifest?.security.kioskPinSha256;
-    // If offline before first sync, verify against default '2580' hash
-    const fallbackHash = await sha256HexFromBuffer(new TextEncoder().encode('2580').buffer);
-    if (enteredHash === (expectedHash || fallbackHash)) {
-      setPinPromptOpen(false);
-      setAdminMenuOpen(true);
-    } else {
-      setPinError('Incorrect administrator PIN');
-    }
+    await verifyPinCode(pinInput);
+  };
+
+  const appendPinDigit = (digit: string) => {
+    setPinError(null);
+    setPinInput((prev) => (prev.length >= 8 ? prev : `${prev}${digit}`));
   };
 
   const requestFullscreen = () => {
@@ -741,23 +813,29 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
     );
   }
 
-  // Fullscreen Playback Surface (Zero UI chrome, zero cursor, hidden 5-tap corner)
+  // Fullscreen Playback Surface (Zero UI chrome, zero touch buttons, zero cursor, hidden 5-tap corner)
   return (
     <div
-      onClick={requestFullscreen}
+      onClick={() => {
+        if (!pinPromptOpen && !adminMenuOpen && !document.fullscreenElement) {
+          requestFullscreen();
+        }
+      }}
+      onContextMenu={(e) => e.preventDefault()}
       className={`fixed inset-0 bg-black select-none overflow-hidden ${
-        pinPromptOpen || adminMenuOpen ? '' : 'kiosk-cursor-hidden'
+        pinPromptOpen || adminMenuOpen ? '' : 'kiosk-cursor-hidden kiosk-surface-locked'
       }`}
     >
       {/* Hidden 5-tap Admin Access Hotspot (Top-Right Corner) */}
-      <button
-        type="button"
-        aria-label="Kiosk administrator access"
-        onClick={(e) => {
+      <div
+        role="presentation"
+        aria-hidden="true"
+        onPointerDown={(e) => {
+          if (!e.isPrimary) return;
           e.stopPropagation();
           handleSecretCornerTap();
         }}
-        className="fixed right-0 top-0 z-40 h-20 w-20 bg-transparent opacity-0 focus:outline-none"
+        className="fixed right-0 top-0 z-40 h-24 w-24 select-none [-webkit-tap-highlight-color:transparent]"
       />
 
       {/* Preload next image invisibly so transitions have zero black gap */}
@@ -766,11 +844,19 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
           src={resolvedUrls[nextItem.mediaId] || nextItem.downloadUrl}
           alt=""
           referrerPolicy="no-referrer"
+          draggable={false}
           className="hidden"
         />
       )}
 
-      {currentItem ? (
+      {isPlaybackStopped ? (
+        <div className="pointer-events-none flex h-full w-full flex-col items-center justify-center bg-black p-8 text-center select-none">
+          <Tv className="h-10 w-10 text-slate-800" />
+          <p className="mt-3 text-xs font-medium tracking-wider uppercase text-slate-700">
+            Playback Stopped · Standby
+          </p>
+        </div>
+      ) : currentItem ? (
         <SignageSlideStage
           slide={{
             slideKey: `${currentItem.itemId}-${currentIndex}-${mediaReloadNonce}`,
@@ -783,6 +869,7 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
             'fade'
           )}
           fit="cover"
+          paused={isPlaybackStopped}
           onVideoEnded={advanceSlide}
           onMediaError={() => {
             if (playlistItems.length > 1) {
@@ -793,7 +880,7 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
           }}
         />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center text-center text-slate-500 p-8">
+        <div className="pointer-events-none flex h-full w-full flex-col items-center justify-center text-center text-slate-500 p-8">
           <Tv className="h-12 w-12 text-slate-700" />
           <p className="mt-4 text-sm font-medium text-slate-400">
             {credentials.deviceName} ({credentials.deviceCode})
@@ -806,33 +893,86 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
         </div>
       )}
 
-      {/* Hidden PIN Verification Modal */}
+      {/* Hidden PIN Verification Modal with Touch Keypad */}
       {pinPromptOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 cursor-default"
+          onPointerDown={(e) => e.stopPropagation()}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 cursor-default select-none"
         >
           <Card className="w-full max-w-sm border-slate-800 bg-slate-900 p-6 text-slate-100">
             <h2 className="text-base font-semibold text-white">Kiosk Administrator PIN</h2>
             <p className="mt-1 text-xs text-slate-400">
-              Enter the kiosk PIN to inspect device status or exit playback.
+              Enter PIN to access Play/Stop controls, diagnostics, or exit kiosk mode.
             </p>
             <form onSubmit={handlePinVerify} className="mt-4 space-y-3">
               <Input
                 type="password"
                 inputMode="numeric"
-                autoFocus
+                pattern="[0-9]*"
+                autoComplete="one-time-code"
                 placeholder="Enter PIN (default 2580)"
                 value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                className="border-slate-700 bg-slate-950 text-white text-center font-mono text-lg tracking-widest"
+                onChange={(e) => {
+                  setPinError(null);
+                  setPinInput(e.target.value.replace(/\D/g, '').slice(0, 8));
+                }}
+                className="border-slate-700 bg-slate-950 text-white text-center font-mono text-lg tracking-[0.35em]"
               />
-              {pinError && <p className="text-xs text-red-400">{pinError}</p>}
+
+              {/* Touch-friendly 0-9 keypad for fullscreen tablets/phones */}
+              <div className="grid grid-cols-3 gap-2 pt-1">
+                {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
+                  <button
+                    key={digit}
+                    type="button"
+                    onClick={() => appendPinDigit(digit)}
+                    className="h-11 rounded-lg border border-slate-700 bg-slate-800/90 font-mono text-base font-semibold text-white active:scale-95 hover:bg-slate-700 transition-colors cursor-pointer"
+                  >
+                    {digit}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPinError(null);
+                    setPinInput('');
+                  }}
+                  className="h-11 rounded-lg border border-slate-700 bg-slate-950 text-xs font-medium text-slate-300 active:scale-95 hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => appendPinDigit('0')}
+                  className="h-11 rounded-lg border border-slate-700 bg-slate-800/90 font-mono text-base font-semibold text-white active:scale-95 hover:bg-slate-700 transition-colors cursor-pointer"
+                >
+                  0
+                </button>
+                <button
+                  type="button"
+                  aria-label="Backspace"
+                  onClick={() => {
+                    setPinError(null);
+                    setPinInput((prev) => prev.slice(0, -1));
+                  }}
+                  className="flex h-11 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 text-slate-300 active:scale-95 hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  <Delete className="h-4 w-4" />
+                </button>
+              </div>
+
+              {pinError && <p className="text-xs text-red-400 text-center">{pinError}</p>}
+
               <div className="flex justify-end gap-2 pt-2">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setPinPromptOpen(false)}
+                  onClick={() => {
+                    setPinInput('');
+                    setPinError(null);
+                    setPinPromptOpen(false);
+                  }}
                 >
                   Cancel
                 </Button>
@@ -849,7 +989,8 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
       {adminMenuOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 cursor-default"
+          onPointerDown={(e) => e.stopPropagation()}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 cursor-default"
         >
           <Card className="w-full max-w-md border-slate-800 bg-slate-900 p-6 text-slate-100 space-y-5">
             <div className="flex items-start justify-between border-b border-slate-800 pb-3">
@@ -882,6 +1023,12 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
                 </p>
               </div>
               <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
+                <p className="text-slate-400">Playback Status</p>
+                <p className="mt-1 font-mono font-semibold text-white">
+                  {isPlaybackStopped ? 'Stopped' : 'Playing'}
+                </p>
+              </div>
+              <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
                 <p className="text-slate-400">Last Sync</p>
                 <p className="mt-1 font-mono text-white">{lastSyncText}</p>
               </div>
@@ -889,12 +1036,6 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
                 <p className="text-slate-400">Cache Used</p>
                 <p className="mt-1 font-mono text-white">
                   {storageStats ? `${storageStats.usedMb} MB` : '—'}
-                </p>
-              </div>
-              <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
-                <p className="text-slate-400">Available Space</p>
-                <p className="mt-1 font-mono text-white">
-                  {storageStats ? `${storageStats.availableMb} MB` : '—'}
                 </p>
               </div>
               <div className="col-span-2 rounded-lg border border-slate-800 bg-slate-950 p-3 flex items-center justify-between">
@@ -912,6 +1053,32 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
             </div>
 
             <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant={isPlaybackStopped ? 'primary' : 'outline'}
+                size="sm"
+                disabled={!isPlaybackStopped}
+                onClick={() => {
+                  setStoppedState(false);
+                  setAdminMenuOpen(false);
+                }}
+              >
+                <Play className="h-3.5 w-3.5" />
+                Play
+              </Button>
+              <Button
+                type="button"
+                variant={!isPlaybackStopped ? 'danger' : 'outline'}
+                size="sm"
+                disabled={isPlaybackStopped}
+                onClick={() => {
+                  setStoppedState(true);
+                  setAdminMenuOpen(false);
+                }}
+              >
+                <Square className="h-3.5 w-3.5" />
+                Stop
+              </Button>
               <Button
                 type="button"
                 variant="primary"
@@ -952,6 +1119,7 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
                 onClick={async () => {
                   await clearAllKioskMediaCache();
                   await clearKioskCredentials();
+                  setStoppedState(false);
                   setCredentials(null);
                   setManifest(null);
                   setAdminMenuOpen(false);
@@ -966,7 +1134,7 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
                   size="sm"
                   onClick={() => setAdminMenuOpen(false)}
                 >
-                  Resume Playback
+                  Close
                 </Button>
                 <Button
                   type="button"
