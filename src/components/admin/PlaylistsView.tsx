@@ -250,10 +250,10 @@ export const PlaylistsView: React.FC<{
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-900">
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-[#1C1917]">
             Playlists & Playback Order
           </h2>
-          <p className="mt-0.5 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-[#57534E]">
             Configure continuous loops of menu photography and promotional videos with custom display
             durations and transitions.
           </p>
@@ -265,7 +265,7 @@ export const PlaylistsView: React.FC<{
       </div>
 
       {loading && playlists.length === 0 ? (
-        <div className="h-72 animate-pulse rounded-2xl border border-zinc-200 bg-white" />
+        <div className="h-72 animate-pulse rounded-xl border border-[#E4DDD0] bg-[#FFFEFC]" />
       ) : playlists.length === 0 ? (
         <EmptyState
           icon={<ListVideo className="h-6 w-6" />}
@@ -281,10 +281,10 @@ export const PlaylistsView: React.FC<{
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left Column: Playlist List */}
           <Card className="lg:col-span-3 overflow-hidden self-start">
-            <div className="border-b border-zinc-100 bg-zinc-50/70 px-4 py-3 text-xs font-semibold text-zinc-700">
+            <div className="border-b border-[#EFE9DE] bg-[#F7F3EC] px-4 py-3 text-xs font-semibold text-[#1C1917]">
               All Playlists ({playlists.length})
             </div>
-            <ul className="divide-y divide-zinc-100">
+            <ul className="divide-y divide-[#EFE9DE]">
               {playlists.map((pl) => {
                 const active = pl.id === selectedPlaylistId;
                 return (
@@ -292,7 +292,7 @@ export const PlaylistsView: React.FC<{
                     key={pl.id}
                     className={cn(
                       'flex items-center justify-between gap-2 px-4 py-3 cursor-pointer transition-colors',
-                      active ? 'bg-blue-50/80' : 'hover:bg-zinc-50/80'
+                      active ? 'bg-[#0F4C5C]/8' : 'hover:bg-[#FAF7F2]'
                     )}
                     onClick={() => setSelectedPlaylistId(pl.id)}
                   >
@@ -300,12 +300,12 @@ export const PlaylistsView: React.FC<{
                       <p
                         className={cn(
                           'truncate text-sm font-medium',
-                          active ? 'text-blue-950' : 'text-zinc-900'
+                          active ? 'text-[#0F4C5C]' : 'text-[#1C1917]'
                         )}
                       >
                         {pl.name}
                       </p>
-                      <p className="mt-0.5 font-mono text-[11px] text-zinc-500 tabular-nums">
+                      <p className="mt-0.5 font-mono text-[11px] text-[#57534E] tabular-nums">
                         v{pl.currentVersion} · {pl.itemCount} items ·{' '}
                         {formatDuration(pl.totalDurationSec)}
                       </p>
@@ -318,7 +318,7 @@ export const PlaylistsView: React.FC<{
                           handleDuplicate(pl);
                         }}
                         title="Duplicate playlist"
-                        className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-800 transition-colors cursor-pointer"
+                        className="rounded-lg p-1 text-[#78716C] hover:bg-[#EFE9DF] hover:text-[#1C1917] transition-colors cursor-pointer"
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </button>
@@ -329,7 +329,7 @@ export const PlaylistsView: React.FC<{
                           setDeleteTarget(pl);
                         }}
                         title="Delete playlist"
-                        className="rounded-lg p-1 text-zinc-400 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
+                        className="rounded-lg p-1 text-[#78716C] hover:bg-[#FFF1F2] hover:text-[#BE123C] transition-colors cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -343,12 +343,12 @@ export const PlaylistsView: React.FC<{
           {/* Center Column: Playlist Editor & Timeline */}
           {selectedPlaylist && (
             <Card className="lg:col-span-5 p-5 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE9DE] pb-4">
                 <div>
-                  <span className="font-mono text-xs text-zinc-500 tabular-nums">
+                  <span className="font-mono text-xs text-[#B45309] tabular-nums">
                     Version {selectedPlaylist.currentVersion}
                   </span>
-                  <h3 className="text-base font-semibold text-zinc-900">{editName}</h3>
+                  <h3 className="text-base font-semibold text-[#1C1917]">{editName}</h3>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
@@ -387,7 +387,7 @@ export const PlaylistsView: React.FC<{
               {/* Playlist Settings */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#44403C] mb-1">
                     Playlist Name
                   </label>
                   <Input
@@ -399,7 +399,7 @@ export const PlaylistsView: React.FC<{
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">Outlet</label>
+                  <label className="block text-xs font-medium text-[#44403C] mb-1">Outlet</label>
                   <Select
                     value={editOutletId}
                     onChange={(e) => {
@@ -416,7 +416,7 @@ export const PlaylistsView: React.FC<{
                   </Select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#44403C] mb-1">
                     Default Image Duration (sec)
                   </label>
                   <Input
@@ -431,7 +431,7 @@ export const PlaylistsView: React.FC<{
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#44403C] mb-1">
                     Slide Transition
                   </label>
                   <Select
@@ -447,7 +447,7 @@ export const PlaylistsView: React.FC<{
                       </option>
                     ))}
                   </Select>
-                  <p className="mt-1 text-[11px] text-zinc-500">
+                  <p className="mt-1 text-[11px] text-[#57534E]">
                     {getTransitionMeta(editTransition).description}
                   </p>
                 </div>
@@ -455,15 +455,15 @@ export const PlaylistsView: React.FC<{
 
               {/* Drag-and-Drop Timeline */}
               <div>
-                <div className="mb-2 flex items-center justify-between text-xs text-zinc-500">
-                  <span className="font-medium text-zinc-700">
+                <div className="mb-2 flex items-center justify-between text-xs text-[#57534E]">
+                  <span className="font-medium text-[#44403C]">
                     Playback Sequence ({draftItems.length} items)
                   </span>
                   <span>Drag to reorder</span>
                 </div>
 
                 {draftItems.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 px-4 py-8 text-center text-xs text-zinc-500">
+                  <div className="rounded-lg border border-dashed border-[#D6CFC2] bg-[#F7F3EC] px-4 py-8 text-center text-xs text-[#57534E]">
                     Add photos or videos from the Media Picker on the right.
                   </div>
                 ) : (
@@ -478,13 +478,13 @@ export const PlaylistsView: React.FC<{
                           if (dragIndex !== null) moveDraftItem(dragIndex, idx);
                           setDragIndex(null);
                         }}
-                        className="flex items-center gap-3 rounded-xl border border-zinc-200/90 bg-zinc-50/60 p-2.5 transition-colors hover:border-zinc-300 hover:bg-white"
+                        className="flex items-center gap-3 rounded-lg border border-[#E4DDD0] bg-[#F7F3EC] p-2.5 transition-colors hover:border-[#C9BFAF] hover:bg-white"
                       >
-                        <GripVertical className="h-4 w-4 shrink-0 text-zinc-400 cursor-grab" />
-                        <span className="w-5 font-mono text-xs text-zinc-400 tabular-nums">
+                        <GripVertical className="h-4 w-4 shrink-0 text-[#78716C] cursor-grab" />
+                        <span className="w-5 font-mono text-xs text-[#78716C] tabular-nums">
                           {idx + 1}.
                         </span>
-                        <div className="h-10 w-14 shrink-0 overflow-hidden rounded-lg bg-zinc-950 flex items-center justify-center">
+                        <div className="h-10 w-14 shrink-0 overflow-hidden rounded-md bg-[#0A2C34] flex items-center justify-center">
                           {item.media.thumbnailUrl || item.media.mediaType === 'image' ? (
                             <img
                               src={item.media.thumbnailUrl || item.media.previewUrl}
@@ -493,14 +493,14 @@ export const PlaylistsView: React.FC<{
                               className="h-full w-full object-cover"
                             />
                           ) : (
-                            <Film className="h-4 w-4 text-zinc-400" />
+                            <Film className="h-4 w-4 text-[#9BBCC2]" />
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-medium text-zinc-900">
+                          <p className="truncate text-xs font-medium text-[#1C1917]">
                             {item.media.title}
                           </p>
-                          <p className="text-[11px] text-zinc-500">
+                          <p className="text-[11px] text-[#57534E]">
                             {item.media.mediaType === 'video'
                               ? `Video · Plays to completion (${formatDuration(item.media.durationSec)})`
                               : 'Image slide'}
@@ -522,7 +522,7 @@ export const PlaylistsView: React.FC<{
                           }}
                           aria-label="Slide transition override"
                           title="Slide transition (optional override)"
-                          className="max-w-[132px] truncate rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] text-zinc-700 focus:border-blue-600 focus:outline-none cursor-pointer"
+                          className="max-w-[132px] truncate rounded-lg border border-[#DDD5C7] bg-white px-2 py-1 text-[11px] text-[#1C1917] focus:border-[#0F4C5C] focus:outline-none cursor-pointer"
                         >
                           <option value="">Default ({getTransitionMeta(editTransition).label})</option>
                           {SLIDE_TRANSITIONS.map((opt) => (
@@ -549,9 +549,9 @@ export const PlaylistsView: React.FC<{
                                 setDirty(true);
                               }}
                               aria-label="Slide duration seconds"
-                              className="w-14 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-right font-mono text-xs tabular-nums focus:border-blue-600 focus:outline-none"
+                              className="w-14 rounded-lg border border-[#DDD5C7] bg-white px-2 py-1 text-right font-mono text-xs tabular-nums focus:border-[#0F4C5C] focus:outline-none"
                             />
-                            <span className="text-[11px] text-zinc-400">s</span>
+                            <span className="text-[11px] text-[#78716C]">s</span>
                           </div>
                         )}
 
@@ -560,7 +560,7 @@ export const PlaylistsView: React.FC<{
                             type="button"
                             onClick={() => moveDraftItem(idx, idx - 1)}
                             disabled={idx === 0}
-                            className="rounded-lg p-1 text-zinc-500 hover:bg-zinc-200/70 disabled:opacity-30 cursor-pointer"
+                            className="rounded-lg p-1 text-[#57534E] hover:bg-[#EFE9DF] disabled:opacity-30 cursor-pointer"
                             aria-label="Move up"
                           >
                             <ArrowUp className="h-3.5 w-3.5" />
@@ -569,7 +569,7 @@ export const PlaylistsView: React.FC<{
                             type="button"
                             onClick={() => moveDraftItem(idx, idx + 1)}
                             disabled={idx === draftItems.length - 1}
-                            className="rounded-lg p-1 text-zinc-500 hover:bg-zinc-200/70 disabled:opacity-30 cursor-pointer"
+                            className="rounded-lg p-1 text-[#57534E] hover:bg-[#EFE9DF] disabled:opacity-30 cursor-pointer"
                             aria-label="Move down"
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
@@ -577,7 +577,7 @@ export const PlaylistsView: React.FC<{
                           <button
                             type="button"
                             onClick={() => removeDraftItem(idx)}
-                            className="rounded-lg p-1 text-zinc-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                            className="rounded-lg p-1 text-[#78716C] hover:bg-[#FFF1F2] hover:text-[#BE123C] cursor-pointer"
                             aria-label="Remove item"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -593,22 +593,22 @@ export const PlaylistsView: React.FC<{
 
           {/* Right Column: Media Asset Picker */}
           <Card className="lg:col-span-4 overflow-hidden self-start">
-            <div className="border-b border-zinc-100 bg-zinc-50/70 px-4 py-3 text-xs font-semibold text-zinc-700">
+            <div className="border-b border-[#EFE9DE] bg-[#F7F3EC] px-4 py-3 text-xs font-semibold text-[#1C1917]">
               Add from Media Library ({mediaAssets.length})
             </div>
             {mediaAssets.length === 0 ? (
-              <div className="p-6 text-center text-xs text-zinc-500">
+              <div className="p-6 text-center text-xs text-[#57534E]">
                 Upload images or videos in the Media Library first.
               </div>
             ) : (
-              <ul className="max-h-[540px] divide-y divide-zinc-100 overflow-y-auto">
+              <ul className="max-h-[540px] divide-y divide-[#EFE9DE] overflow-y-auto">
                 {mediaAssets.map((asset) => (
                   <li
                     key={asset.id}
-                    className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-zinc-50/80"
+                    className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-[#FAF7F2]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="h-10 w-14 shrink-0 overflow-hidden rounded-lg bg-zinc-950 flex items-center justify-center">
+                      <div className="h-10 w-14 shrink-0 overflow-hidden rounded-md bg-[#0A2C34] flex items-center justify-center">
                         {asset.thumbnailUrl || asset.mediaType === 'image' ? (
                           <img
                             src={asset.thumbnailUrl || asset.previewUrl}
@@ -617,12 +617,12 @@ export const PlaylistsView: React.FC<{
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <ImageIcon className="h-4 w-4 text-zinc-400" />
+                          <ImageIcon className="h-4 w-4 text-[#9BBCC2]" />
                         )}
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-zinc-900">{asset.title}</p>
-                        <p className="text-[11px] text-zinc-500">
+                        <p className="truncate text-xs font-medium text-[#1C1917]">{asset.title}</p>
+                        <p className="text-[11px] text-[#57534E]">
                           {asset.mediaType.toUpperCase()} · {asset.category}
                         </p>
                       </div>
@@ -653,7 +653,7 @@ export const PlaylistsView: React.FC<{
       >
         <form onSubmit={handleCreatePlaylist} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1">Playlist Name</label>
+            <label className="block text-xs font-medium text-[#44403C] mb-1">Playlist Name</label>
             <Input
               placeholder="e.g. Lunch Buffet Promotions"
               value={newName}
@@ -662,7 +662,7 @@ export const PlaylistsView: React.FC<{
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1">Outlet</label>
+            <label className="block text-xs font-medium text-[#44403C] mb-1">Outlet</label>
             <Select value={newOutletId} onChange={(e) => setNewOutletId(e.target.value)}>
               <option value="">All Outlets</option>
               {outlets.map((o) => (
@@ -674,7 +674,7 @@ export const PlaylistsView: React.FC<{
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-zinc-700 mb-1">
+              <label className="block text-xs font-medium text-[#44403C] mb-1">
                 Default Image Duration (s)
               </label>
               <Input
@@ -686,7 +686,7 @@ export const PlaylistsView: React.FC<{
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-700 mb-1">Transition</label>
+              <label className="block text-xs font-medium text-[#44403C] mb-1">Transition</label>
               <Select
                 value={newTransition}
                 onChange={(e) => setNewTransition(normalizeTransitionType(e.target.value, 'fade'))}
@@ -744,11 +744,11 @@ export const PlaylistsView: React.FC<{
                 }}
               />
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-600">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#57534E]">
               <span className="truncate">
                 {draftItems[previewIndex].media.title} ·{' '}
                 {getTransitionMeta(draftItems[previewIndex].transitionType || editTransition).label} ·{' '}
-                <strong className={previewPlaying ? 'text-emerald-700' : 'text-zinc-500'}>
+                <strong className={previewPlaying ? 'text-[#0F766E]' : 'text-[#57534E]'}>
                   {previewPlaying ? 'Playing' : 'Stopped'}
                 </strong>
               </span>

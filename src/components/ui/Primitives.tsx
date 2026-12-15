@@ -16,26 +16,26 @@ export const Button: React.FC<ButtonProps> = ({
 }) => {
   const variants = {
     primary:
-      'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800 border border-transparent shadow-xs',
+      'bg-[#0F4C5C] text-[#FAF7F2] hover:bg-[#0B3B47] active:bg-[#082B34] border border-transparent shadow-xs',
     secondary:
-      'bg-zinc-900 text-white hover:bg-zinc-800 active:bg-zinc-950 border border-transparent shadow-xs',
+      'bg-[#1C1917] text-[#FAF7F2] hover:bg-[#292524] active:bg-[#0C0A09] border border-transparent shadow-xs',
     outline:
-      'bg-white text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 hover:border-zinc-300 border border-zinc-200 shadow-[0_1px_2px_rgba(15,23,42,0.03)]',
+      'bg-white text-[#1C1917] hover:bg-[#F5F0E8] hover:text-[#1C1917] hover:border-[#C9BFAF] border border-[#DDD5C7]',
     danger:
-      'bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 border border-transparent shadow-xs',
+      'bg-[#BE123C] text-white hover:bg-[#9F1239] active:bg-[#881337] border border-transparent shadow-xs',
     ghost:
-      'bg-transparent text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 border border-transparent',
+      'bg-transparent text-[#57534E] hover:bg-[#EFE9DF] hover:text-[#1C1917] border border-transparent',
   };
   const sizes = {
-    sm: 'px-3 py-1.5 text-xs',
-    md: 'px-4 py-2 text-sm',
-    lg: 'px-5 py-2.5 text-sm',
+    sm: 'px-3.5 py-1.5 text-xs min-h-[34px]',
+    md: 'px-4 py-2 text-sm min-h-[40px]',
+    lg: 'px-5 py-2.5 text-sm min-h-[44px]',
   };
 
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 disabled:pointer-events-none cursor-pointer',
+        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F4C5C] disabled:opacity-50 disabled:pointer-events-none cursor-pointer',
         variants[variant],
         sizes[size],
         className
@@ -53,7 +53,7 @@ export const Card: React.FC<{
 }> = ({ children, className }) => (
   <div
     className={cn(
-      'rounded-2xl border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]',
+      'rounded-xl border border-[#E4DDD0] bg-[#FFFEFC] shadow-[0_1px_2px_rgba(28,25,23,0.04)]',
       className
     )}
   >
@@ -67,7 +67,7 @@ export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({
 }) => (
   <input
     className={cn(
-      'w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 transition-colors duration-150 hover:border-zinc-300 focus:border-blue-600 focus:outline-none focus:ring-3 focus:ring-blue-600/12 disabled:bg-zinc-50 disabled:text-zinc-500',
+      'w-full rounded-lg border border-[#DDD5C7] bg-white px-3.5 py-2 text-sm text-[#1C1917] placeholder:text-[#8C847A] transition-colors duration-150 hover:border-[#C9BFAF] focus:border-[#0F4C5C] focus:outline-none focus:ring-3 focus:ring-[#0F4C5C]/15 disabled:bg-[#F5F1E9] disabled:text-[#78716C]',
       className
     )}
     {...props}
@@ -81,7 +81,7 @@ export const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = (
 }) => (
   <select
     className={cn(
-      'w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-sm text-zinc-900 transition-colors duration-150 hover:border-zinc-300 focus:border-blue-600 focus:outline-none focus:ring-3 focus:ring-blue-600/12 disabled:bg-zinc-50 disabled:text-zinc-500',
+      'w-full rounded-lg border border-[#DDD5C7] bg-white px-3.5 py-2 text-sm text-[#1C1917] transition-colors duration-150 hover:border-[#C9BFAF] focus:border-[#0F4C5C] focus:outline-none focus:ring-3 focus:ring-[#0F4C5C]/15 disabled:bg-[#F5F1E9] disabled:text-[#78716C]',
       className
     )}
     {...props}
@@ -101,26 +101,26 @@ export const Modal: React.FC<{
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1917]/55 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
     >
       <div
         className={cn(
-          'w-full rounded-2xl border border-zinc-200/90 bg-white shadow-2xl max-h-[90vh] flex flex-col',
+          'w-full rounded-xl border border-[#E4DDD0] bg-[#FFFEFC] shadow-2xl max-h-[90vh] flex flex-col',
           maxWidth
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-zinc-100 px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#EFE9DE] px-6 py-4">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-zinc-900">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-xs text-zinc-500">{subtitle}</p>}
+            <h2 className="text-base font-semibold text-[#1C1917]">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-xs text-[#57534E]">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-xl p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 cursor-pointer"
+            className="rounded-lg p-1.5 text-[#78716C] transition-colors hover:bg-[#F3EFE7] hover:text-[#1C1917] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -155,15 +155,15 @@ export const ConfirmDialog: React.FC<{
       <div className="flex items-start gap-3">
         <div
           className={cn(
-            'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border',
+            'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
             destructive
-              ? 'border-rose-200 bg-rose-50 text-rose-600'
-              : 'border-amber-200 bg-amber-50 text-amber-600'
+              ? 'border-[#FECDD3] bg-[#FFF1F2] text-[#BE123C]'
+              : 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
           )}
         >
           <AlertTriangle className="h-4 w-4" />
         </div>
-        <p className="text-sm text-zinc-600 leading-relaxed">{description}</p>
+        <p className="text-sm text-[#44403C] leading-relaxed">{description}</p>
       </div>
       <div className="flex items-center justify-end gap-2.5 pt-2">
         <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
@@ -188,12 +188,12 @@ export const EmptyState: React.FC<{
   description: string;
   action?: React.ReactNode;
 }> = ({ icon, title, description, action }) => (
-  <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300/90 bg-zinc-50/50 px-6 py-12 text-center">
-    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-200 bg-white text-zinc-600 shadow-2xs">
+  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D6CFC2] bg-[#F7F3EC] px-6 py-12 text-center">
+    <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#E4DDD0] bg-white text-[#0F4C5C] shadow-2xs">
       {icon}
     </div>
-    <h3 className="mt-4 text-sm font-semibold text-zinc-900">{title}</h3>
-    <p className="mt-1.5 max-w-md text-xs text-zinc-500 leading-relaxed">{description}</p>
+    <h3 className="mt-4 text-sm font-semibold text-[#1C1917]">{title}</h3>
+    <p className="mt-1.5 max-w-md text-xs text-[#57534E] leading-relaxed">{description}</p>
     {action && <div className="mt-5">{action}</div>}
   </div>
 );
@@ -203,13 +203,13 @@ export const StatusLabel: React.FC<{
   label?: string;
 }> = ({ state, label }) => {
   const map = {
-    online: { color: 'text-emerald-700', dot: 'bg-emerald-600', text: label || 'Online' },
-    synced: { color: 'text-emerald-700', dot: 'bg-emerald-600', text: label || 'Synced' },
-    syncing: { color: 'text-amber-700', dot: 'bg-amber-500', text: label || 'Syncing' },
-    pending: { color: 'text-amber-700', dot: 'bg-amber-500', text: label || 'Pending Approval' },
-    offline: { color: 'text-zinc-500', dot: 'bg-zinc-400', text: label || 'Offline' },
-    error: { color: 'text-rose-700', dot: 'bg-rose-600', text: label || 'Error' },
-    revoked: { color: 'text-rose-700', dot: 'bg-rose-600', text: label || 'Revoked' },
+    online: { color: 'text-[#0F766E]', dot: 'bg-[#0D9488]', text: label || 'Online' },
+    synced: { color: 'text-[#0F766E]', dot: 'bg-[#0D9488]', text: label || 'Synced' },
+    syncing: { color: 'text-[#B45309]', dot: 'bg-[#D97706]', text: label || 'Syncing' },
+    pending: { color: 'text-[#B45309]', dot: 'bg-[#D97706]', text: label || 'Pending Approval' },
+    offline: { color: 'text-[#57534E]', dot: 'bg-[#A8A29E]', text: label || 'Offline' },
+    error: { color: 'text-[#BE123C]', dot: 'bg-[#E11D48]', text: label || 'Error' },
+    revoked: { color: 'text-[#BE123C]', dot: 'bg-[#E11D48]', text: label || 'Revoked' },
   };
   const cfg = map[state];
   return (
@@ -231,20 +231,20 @@ export const ToastBanner: React.FC<{
   onDismiss: () => void;
 }> = ({ message, tone = 'info', onDismiss }) => {
   const styles = {
-    success: 'border-emerald-200 bg-white text-zinc-900 shadow-emerald-950/5',
-    error: 'border-rose-200 bg-white text-zinc-900 shadow-rose-950/5',
-    info: 'border-zinc-200 bg-white text-zinc-900',
+    success: 'border-[#99F6E4] bg-[#FFFEFC] text-[#1C1917]',
+    error: 'border-[#FECDD3] bg-[#FFFEFC] text-[#1C1917]',
+    info: 'border-[#E4DDD0] bg-[#FFFEFC] text-[#1C1917]',
   };
   const iconColors = {
-    success: 'text-emerald-600',
-    error: 'text-rose-600',
-    info: 'text-blue-600',
+    success: 'text-[#0F766E]',
+    error: 'text-[#BE123C]',
+    info: 'text-[#B45309]',
   };
   const Icon = tone === 'success' ? CheckCircle2 : tone === 'error' ? AlertTriangle : Info;
   return (
     <div
       className={cn(
-        'fixed bottom-5 right-5 z-50 flex max-w-md items-center gap-3 rounded-2xl border px-4 py-3 text-sm shadow-xl',
+        'fixed bottom-5 right-5 z-50 flex max-w-md items-center gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg',
         styles[tone]
       )}
     >
@@ -254,7 +254,7 @@ export const ToastBanner: React.FC<{
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss message"
-        className="rounded-lg p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 cursor-pointer"
+        className="rounded-lg p-1 text-[#78716C] transition-colors hover:bg-[#F3EFE7] hover:text-[#1C1917] cursor-pointer"
       >
         <X className="h-3.5 w-3.5" />
       </button>

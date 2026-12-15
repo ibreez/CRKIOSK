@@ -737,13 +737,15 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
   // Pairing Screen (shown only when device is not yet paired)
   if (!credentials) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between p-6">
+      <div className="min-h-screen bg-[#081E24] text-[#FAF7F2] flex flex-col justify-between p-6">
         <header className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-600 text-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#17858F] via-[#0F4C5C] to-[#D97706] text-white shadow-sm">
               <Tv className="h-5 w-5" />
             </div>
-            <span className="text-base font-semibold text-white">BistroScreen Kiosk Player</span>
+            <span className="font-display text-base font-semibold tracking-tight text-white">
+              BistroScreen Kiosk Player
+            </span>
           </div>
           <div className="flex items-center gap-3">
             <PWAInstallButton variant="dark" />
@@ -754,24 +756,26 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
         </header>
 
         <main className="mx-auto my-auto w-full max-w-xl py-10">
-          <Card className="border-slate-800 bg-slate-900 p-8 text-slate-100">
-            <h1 className="text-xl font-semibold text-white">Pair This Display</h1>
-            <p className="mt-1.5 text-xs text-slate-400 leading-relaxed">
+          <Card className="border-[#1C424B] bg-[#0D2B33] p-8 text-[#FAF7F2] shadow-2xl">
+            <h1 className="font-display text-xl font-semibold tracking-tight text-white">
+              Pair This Display
+            </h1>
+            <p className="mt-1.5 text-xs text-[#B7D1D6] leading-relaxed">
               Approve this display inside the Admin CMS under <strong>Devices</strong> using the
               pairing code below. Once approved, playback starts automatically and caches media for
               offline use.
             </p>
 
             <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-slate-800 bg-slate-950 p-4">
-                <p className="text-xs text-slate-400">Device ID</p>
+              <div className="rounded-xl border border-[#1C424B] bg-[#081E24] p-4">
+                <p className="text-xs text-[#9BBCC2]">Device ID</p>
                 <p className="mt-1 font-mono text-lg font-semibold text-white">
                   {deviceCode || 'Generating...'}
                 </p>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950 p-4">
-                <p className="text-xs text-slate-400">Pairing Code</p>
-                <p className="mt-1 font-mono text-2xl font-bold tracking-widest text-teal-400">
+              <div className="rounded-xl border border-[#1C424B] bg-[#081E24] p-4">
+                <p className="text-xs text-[#9BBCC2]">Pairing Code</p>
+                <p className="mt-1 font-mono text-2xl font-bold tracking-widest text-[#FBBF24]">
                   {pairingCode || '••••••'}
                 </p>
               </div>
@@ -779,9 +783,9 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
 
             <form
               onSubmit={handleManualPairSubmit}
-              className="mt-6 space-y-3 border-t border-slate-800 pt-5"
+              className="mt-6 space-y-3 border-t border-[#1C424B] pt-5"
             >
-              <p className="text-xs font-medium text-slate-300">
+              <p className="text-xs font-medium text-[#D2E3E6]">
                 Or connect to a pre-registered device code:
               </p>
               <div className="grid grid-cols-2 gap-3">
@@ -789,16 +793,16 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
                   placeholder="Device ID (e.g. KSK-1A2B3C)"
                   value={manualDeviceCode}
                   onChange={(e) => setManualDeviceCode(e.target.value)}
-                  className="border-slate-700 bg-slate-950 text-white placeholder:text-slate-500"
+                  className="border-[#24525D] bg-[#081E24] text-white placeholder:text-[#7FA7AE]"
                 />
                 <Input
                   placeholder="Pairing Code"
                   value={manualPairingCode}
                   onChange={(e) => setManualPairingCode(e.target.value)}
-                  className="border-slate-700 bg-slate-950 text-white placeholder:text-slate-500"
+                  className="border-[#24525D] bg-[#081E24] text-white placeholder:text-[#7FA7AE]"
                 />
               </div>
-              {pairingError && <p className="text-xs text-red-400">{pairingError}</p>}
+              {pairingError && <p className="text-xs text-[#FDA4AF]">{pairingError}</p>}
               <Button type="submit" variant="primary" size="sm">
                 Connect Pre-Registered Display
               </Button>
@@ -806,7 +810,7 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
           </Card>
         </main>
 
-        <footer className="text-center text-xs text-slate-500">
+        <footer className="text-center text-xs text-[#7FA7AE]">
           Android PWA Kiosk Mode · Offline Cache Enabled
         </footer>
       </div>
@@ -898,11 +902,13 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
         <div
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 cursor-default select-none"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#081E24]/92 p-4 cursor-default select-none backdrop-blur-xs"
         >
-          <Card className="w-full max-w-sm border-slate-800 bg-slate-900 p-6 text-slate-100">
-            <h2 className="text-base font-semibold text-white">Kiosk Administrator PIN</h2>
-            <p className="mt-1 text-xs text-slate-400">
+          <Card className="w-full max-w-sm border-[#1C424B] bg-[#0D2B33] p-6 text-[#FAF7F2] shadow-2xl">
+            <h2 className="font-display text-base font-semibold text-white">
+              Kiosk Administrator PIN
+            </h2>
+            <p className="mt-1 text-xs text-[#9BBCC2]">
               Enter PIN to access Play/Stop controls, diagnostics, or exit kiosk mode.
             </p>
             <form onSubmit={handlePinVerify} className="mt-4 space-y-3">
@@ -917,7 +923,7 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
                   setPinError(null);
                   setPinInput(e.target.value.replace(/\D/g, '').slice(0, 8));
                 }}
-                className="border-slate-700 bg-slate-950 text-white text-center font-mono text-lg tracking-[0.35em]"
+                className="border-[#24525D] bg-[#081E24] text-white text-center font-mono text-lg tracking-[0.35em]"
               />
 
               {/* Touch-friendly 0-9 keypad for fullscreen tablets/phones */}
@@ -927,7 +933,7 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
                     key={digit}
                     type="button"
                     onClick={() => appendPinDigit(digit)}
-                    className="h-11 rounded-lg border border-slate-700 bg-slate-800/90 font-mono text-base font-semibold text-white active:scale-95 hover:bg-slate-700 transition-colors cursor-pointer"
+                    className="h-11 rounded-lg border border-[#24525D] bg-[#123842] font-mono text-base font-semibold text-white active:scale-95 hover:bg-[#174854] transition-colors cursor-pointer"
                   >
                     {digit}
                   </button>
@@ -938,14 +944,14 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
                     setPinError(null);
                     setPinInput('');
                   }}
-                  className="h-11 rounded-lg border border-slate-700 bg-slate-950 text-xs font-medium text-slate-300 active:scale-95 hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="h-11 rounded-lg border border-[#24525D] bg-[#081E24] text-xs font-medium text-[#CBE0E4] active:scale-95 hover:bg-[#123842] transition-colors cursor-pointer"
                 >
                   Clear
                 </button>
                 <button
                   type="button"
                   onClick={() => appendPinDigit('0')}
-                  className="h-11 rounded-lg border border-slate-700 bg-slate-800/90 font-mono text-base font-semibold text-white active:scale-95 hover:bg-slate-700 transition-colors cursor-pointer"
+                  className="h-11 rounded-lg border border-[#24525D] bg-[#123842] font-mono text-base font-semibold text-white active:scale-95 hover:bg-[#174854] transition-colors cursor-pointer"
                 >
                   0
                 </button>
@@ -956,13 +962,13 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
                     setPinError(null);
                     setPinInput((prev) => prev.slice(0, -1));
                   }}
-                  className="flex h-11 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 text-slate-300 active:scale-95 hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="flex h-11 items-center justify-center rounded-lg border border-[#24525D] bg-[#081E24] text-[#CBE0E4] active:scale-95 hover:bg-[#123842] transition-colors cursor-pointer"
                 >
                   <Delete className="h-4 w-4" />
                 </button>
               </div>
 
-              {pinError && <p className="text-xs text-red-400 text-center">{pinError}</p>}
+              {pinError && <p className="text-xs text-[#FDA4AF] text-center">{pinError}</p>}
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button
@@ -990,56 +996,58 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
         <div
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 cursor-default"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#081E24]/92 p-4 cursor-default backdrop-blur-xs"
         >
-          <Card className="w-full max-w-md border-slate-800 bg-slate-900 p-6 text-slate-100 space-y-5">
-            <div className="flex items-start justify-between border-b border-slate-800 pb-3">
+          <Card className="w-full max-w-md border-[#1C424B] bg-[#0D2B33] p-6 text-[#FAF7F2] space-y-5 shadow-2xl">
+            <div className="flex items-start justify-between border-b border-[#1C424B] pb-3">
               <div>
-                <h2 className="text-base font-semibold text-white">{credentials.deviceName}</h2>
-                <p className="font-mono text-xs text-slate-400">{credentials.deviceCode}</p>
+                <h2 className="font-display text-base font-semibold text-white">
+                  {credentials.deviceName}
+                </h2>
+                <p className="font-mono text-xs text-[#9BBCC2]">{credentials.deviceCode}</p>
               </div>
               <span className="inline-flex items-center gap-1.5 text-xs font-medium">
                 {isOnline ? (
                   <>
-                    <Wifi className="h-3.5 w-3.5 text-emerald-400" />
-                    <span className="text-emerald-400">
+                    <Wifi className="h-3.5 w-3.5 text-[#5EEAD4]" />
+                    <span className="text-[#5EEAD4]">
                       {socketConnected ? 'Connected (Live)' : 'Online (Polling)'}
                     </span>
                   </>
                 ) : (
                   <>
-                    <WifiOff className="h-3.5 w-3.5 text-amber-400" />
-                    <span className="text-amber-400">Offline Playback</span>
+                    <WifiOff className="h-3.5 w-3.5 text-[#FBBF24]" />
+                    <span className="text-[#FBBF24]">Offline Playback</span>
                   </>
                 )}
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
-                <p className="text-slate-400">Current Playlist</p>
+              <div className="rounded-lg border border-[#1C424B] bg-[#081E24] p-3">
+                <p className="text-[#9BBCC2]">Current Playlist</p>
                 <p className="mt-1 font-medium text-white truncate">
                   {activePlaylist ? `${activePlaylist.name} (v${activePlaylist.version})` : 'None'}
                 </p>
               </div>
-              <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
-                <p className="text-slate-400">Playback Status</p>
-                <p className="mt-1 font-mono font-semibold text-white">
+              <div className="rounded-lg border border-[#1C424B] bg-[#081E24] p-3">
+                <p className="text-[#9BBCC2]">Playback Status</p>
+                <p className="mt-1 font-mono font-semibold text-[#FBBF24]">
                   {isPlaybackStopped ? 'Stopped' : 'Playing'}
                 </p>
               </div>
-              <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
-                <p className="text-slate-400">Last Sync</p>
+              <div className="rounded-lg border border-[#1C424B] bg-[#081E24] p-3">
+                <p className="text-[#9BBCC2]">Last Sync</p>
                 <p className="mt-1 font-mono text-white">{lastSyncText}</p>
               </div>
-              <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
-                <p className="text-slate-400">Cache Used</p>
+              <div className="rounded-lg border border-[#1C424B] bg-[#081E24] p-3">
+                <p className="text-[#9BBCC2]">Cache Used</p>
                 <p className="mt-1 font-mono text-white">
                   {storageStats ? `${storageStats.usedMb} MB` : '—'}
                 </p>
               </div>
-              <div className="col-span-2 rounded-lg border border-slate-800 bg-slate-950 p-3 flex items-center justify-between">
-                <span className="text-slate-400">Screen Wake Lock</span>
+              <div className="col-span-2 rounded-lg border border-[#1C424B] bg-[#081E24] p-3 flex items-center justify-between">
+                <span className="text-[#9BBCC2]">Screen Wake Lock</span>
                 <span className="font-mono text-white">
                   {wakeLockStatus === 'wake-lock'
                     ? 'Active (Native Wake Lock)'
@@ -1111,7 +1119,7 @@ export const KioskPlayer: React.FC<{ onExitKiosk: () => void }> = ({ onExitKiosk
               </Button>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-800 pt-4">
+            <div className="flex items-center justify-between border-t border-[#1C424B] pt-4">
               <Button
                 type="button"
                 variant="danger"

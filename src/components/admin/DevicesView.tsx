@@ -177,10 +177,10 @@ export const DevicesView: React.FC<{
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-900">
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-[#1C1917]">
             Android Kiosk Displays
           </h2>
-          <p className="mt-0.5 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-[#57534E]">
             Pair kiosks, monitor live heartbeats, issue remote playback commands, and manage device
             authentication tokens.
           </p>
@@ -198,7 +198,7 @@ export const DevicesView: React.FC<{
       </div>
 
       {loading && devices.length === 0 ? (
-        <div className="h-64 animate-pulse rounded-2xl border border-zinc-200 bg-white" />
+        <div className="h-64 animate-pulse rounded-xl border border-[#E4DDD0] bg-[#FFFEFC]" />
       ) : devices.length === 0 ? (
         <EmptyState
           icon={<Monitor className="h-6 w-6" />}
@@ -214,7 +214,7 @@ export const DevicesView: React.FC<{
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-zinc-100 bg-zinc-50/80 text-[11px] uppercase tracking-wider text-zinc-500">
+              <thead className="border-b border-[#EFE9DE] bg-[#F7F3EC] text-xs font-medium text-[#57534E]">
                 <tr>
                   <th className="px-5 py-3 font-medium">Display & Outlet</th>
                   <th className="px-4 py-3 font-medium">Status</th>
@@ -225,9 +225,9 @@ export const DevicesView: React.FC<{
                   <th className="px-5 py-3 font-medium text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100">
+              <tbody className="divide-y divide-[#EFE9DE]">
                 {devices.map((d) => (
-                  <tr key={d.id} className="transition-colors hover:bg-zinc-50/80">
+                  <tr key={d.id} className="transition-colors hover:bg-[#FAF7F2]">
                     <td className="px-5 py-3.5">
                       <button
                         type="button"
@@ -235,11 +235,11 @@ export const DevicesView: React.FC<{
                           setInspectTarget(d);
                           loadDeviceLogs(d.id);
                         }}
-                        className="text-left font-semibold text-zinc-900 hover:text-blue-600 transition-colors cursor-pointer"
+                        className="text-left font-semibold text-[#1C1917] hover:text-[#0F4C5C] transition-colors cursor-pointer"
                       >
                         {d.name}
                       </button>
-                      <div className="mt-0.5 font-mono text-[11px] text-zinc-500">
+                      <div className="mt-0.5 font-mono text-[11px] text-[#57534E]">
                         {d.deviceCode}
                         {d.outletName ? ` · ${d.outletName}` : ''}
                       </div>
@@ -252,7 +252,7 @@ export const DevicesView: React.FC<{
                       ) : (
                         <StatusLabel state={d.isOnline ? 'online' : 'offline'} />
                       )}
-                      <div className="mt-0.5 text-[11px] text-zinc-500 tabular-nums">
+                      <div className="mt-0.5 text-[11px] text-[#57534E] tabular-nums">
                         {d.syncStatus === 'synced'
                           ? `Synced v${d.currentPlaylistVersion}`
                           : d.syncStatus}
@@ -260,32 +260,32 @@ export const DevicesView: React.FC<{
                     </td>
                     <td className="px-4 py-3.5 font-mono text-[11px]">
                       {d.pairingStatus === 'pending' ? (
-                        <span className="font-semibold text-amber-700">
+                        <span className="font-semibold text-[#B45309]">
                           Code: {d.pairingCode || '—'}
                         </span>
                       ) : d.tokenPrefix ? (
-                        <span className="text-zinc-600">{d.tokenPrefix}••••</span>
+                        <span className="text-[#44403C]">{d.tokenPrefix}••••</span>
                       ) : (
-                        <span className="text-zinc-400">No active token</span>
+                        <span className="text-[#78716C]">No active token</span>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 text-zinc-600">
+                    <td className="px-4 py-3.5 text-[#44403C]">
                       <div className="font-mono text-[11px] tabular-nums">
                         {d.screenResolution || '—'} · {d.orientation}
                       </div>
-                      <div className="text-[11px] text-zinc-400 truncate max-w-[160px]">
+                      <div className="text-[11px] text-[#78716C] truncate max-w-[160px]">
                         {d.androidVersion || d.appVersion || 'Kiosk Player'}
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 text-zinc-700">
+                    <td className="px-4 py-3.5 text-[#1C1917]">
                       {d.assignedPlaylistName || 'Unassigned'}
                       {d.currentMediaItem && (
-                        <div className="text-[11px] text-zinc-400 truncate max-w-[160px]">
+                        <div className="text-[11px] text-[#78716C] truncate max-w-[160px]">
                           Now: {d.currentMediaItem}
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 font-mono text-zinc-500 tabular-nums">
+                    <td className="px-4 py-3.5 font-mono text-[#57534E] tabular-nums">
                       {formatRelativeTime(d.lastHeartbeatAt)}
                     </td>
                     <td className="px-5 py-3.5 text-right">
@@ -343,7 +343,7 @@ export const DevicesView: React.FC<{
       >
         <form onSubmit={handlePreRegister} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1">Display Name</label>
+            <label className="block text-xs font-medium text-[#44403C] mb-1">Display Name</label>
             <Input
               placeholder="e.g. Counter Screen 1"
               value={preName}
@@ -352,7 +352,7 @@ export const DevicesView: React.FC<{
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1">Outlet</label>
+            <label className="block text-xs font-medium text-[#44403C] mb-1">Outlet</label>
             <Select value={preOutletId} onChange={(e) => setPreOutletId(e.target.value)}>
               <option value="">Unassigned</option>
               {outlets.map((o) => (
@@ -364,7 +364,7 @@ export const DevicesView: React.FC<{
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-zinc-700 mb-1">
+              <label className="block text-xs font-medium text-[#44403C] mb-1">
                 Default Playlist
               </label>
               <Select value={prePlaylistId} onChange={(e) => setPrePlaylistId(e.target.value)}>
@@ -377,7 +377,7 @@ export const DevicesView: React.FC<{
               </Select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-700 mb-1">Orientation</label>
+              <label className="block text-xs font-medium text-[#44403C] mb-1">Orientation</label>
               <Select
                 value={preOrientation}
                 onChange={(e) =>
@@ -409,13 +409,13 @@ export const DevicesView: React.FC<{
       >
         <form onSubmit={handleApprove} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1">
+            <label className="block text-xs font-medium text-[#44403C] mb-1">
               Friendly Display Name
             </label>
             <Input value={appName} onChange={(e) => setAppName(e.target.value)} required />
           </div>
           <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1">Outlet</label>
+            <label className="block text-xs font-medium text-[#44403C] mb-1">Outlet</label>
             <Select value={appOutletId} onChange={(e) => setAppOutletId(e.target.value)}>
               <option value="">Select outlet...</option>
               {outlets.map((o) => (
@@ -426,7 +426,7 @@ export const DevicesView: React.FC<{
             </Select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1">
+            <label className="block text-xs font-medium text-[#44403C] mb-1">
               Assign Initial Playlist
             </label>
             <Select value={appPlaylistId} onChange={(e) => setAppPlaylistId(e.target.value)}>
@@ -460,27 +460,27 @@ export const DevicesView: React.FC<{
         {inspectTarget && (
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
-              <div className="rounded-xl border border-zinc-200/90 bg-zinc-50/70 p-3">
-                <p className="text-zinc-500">Status</p>
+              <div className="rounded-lg border border-[#EFE9DE] bg-[#F7F3EC] p-3">
+                <p className="text-[#57534E]">Status</p>
                 <div className="mt-1">
                   <StatusLabel state={inspectTarget.isOnline ? 'online' : 'offline'} />
                 </div>
               </div>
-              <div className="rounded-xl border border-zinc-200/90 bg-zinc-50/70 p-3">
-                <p className="text-zinc-500">Resolution</p>
-                <p className="mt-1 font-mono font-medium text-zinc-900 tabular-nums">
+              <div className="rounded-lg border border-[#EFE9DE] bg-[#F7F3EC] p-3">
+                <p className="text-[#57534E]">Resolution</p>
+                <p className="mt-1 font-mono font-medium text-[#1C1917] tabular-nums">
                   {inspectTarget.screenResolution || '—'}
                 </p>
               </div>
-              <div className="rounded-xl border border-zinc-200/90 bg-zinc-50/70 p-3">
-                <p className="text-zinc-500">Last Sync</p>
-                <p className="mt-1 font-mono font-medium text-zinc-900 tabular-nums">
+              <div className="rounded-lg border border-[#EFE9DE] bg-[#F7F3EC] p-3">
+                <p className="text-[#57534E]">Last Sync</p>
+                <p className="mt-1 font-mono font-medium text-[#1C1917] tabular-nums">
                   {formatRelativeTime(inspectTarget.lastSyncedAt)}
                 </p>
               </div>
-              <div className="rounded-xl border border-zinc-200/90 bg-zinc-50/70 p-3">
-                <p className="text-zinc-500">Available Storage</p>
-                <p className="mt-1 font-mono font-medium text-zinc-900 tabular-nums">
+              <div className="rounded-lg border border-[#EFE9DE] bg-[#F7F3EC] p-3">
+                <p className="text-[#57534E]">Available Storage</p>
+                <p className="mt-1 font-mono font-medium text-[#1C1917] tabular-nums">
                   {inspectTarget.availableStorageMb != null
                     ? `${inspectTarget.availableStorageMb} MB`
                     : '—'}
@@ -489,14 +489,14 @@ export const DevicesView: React.FC<{
             </div>
 
             {inspectTarget.lastSyncError && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900">
+              <div className="rounded-lg border border-[#FECDD3] bg-[#FFF1F2] px-3.5 py-2.5 text-xs text-[#9F1239]">
                 <span className="font-semibold">Last Sync Error:</span> {inspectTarget.lastSyncError}
               </div>
             )}
 
             {/* Remote Playback Actions */}
             <div>
-              <h4 className="text-xs font-semibold text-zinc-700 mb-2.5">
+              <h4 className="text-xs font-semibold text-[#1C1917] mb-2.5">
                 Remote Device Commands
               </h4>
               <div className="flex flex-wrap gap-2">
@@ -562,9 +562,9 @@ export const DevicesView: React.FC<{
             </div>
 
             {/* Emergency Promotion */}
-            <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-amber-900">
-                <AlertOctagon className="h-4 w-4 text-amber-700" />
+            <div className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] p-4 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#92400E]">
+                <AlertOctagon className="h-4 w-4 text-[#B45309]" />
                 Emergency Promotion Override
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -605,7 +605,7 @@ export const DevicesView: React.FC<{
             </div>
 
             {/* Token & Security Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFE9DE] pt-4">
               <div className="flex flex-wrap gap-2">
                 <Button
                   size="sm"
@@ -636,25 +636,25 @@ export const DevicesView: React.FC<{
 
             {/* Recent Logs */}
             {logs && (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-zinc-100 pt-4 text-xs">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-[#EFE9DE] pt-4 text-xs">
                 <div>
-                  <h5 className="font-semibold text-zinc-700 mb-2">Recent Sync Logs</h5>
+                  <h5 className="font-semibold text-[#1C1917] mb-2">Recent Sync Logs</h5>
                   {logs.syncLogs.length === 0 ? (
-                    <p className="text-zinc-400">No sync logs recorded.</p>
+                    <p className="text-[#78716C]">No sync logs recorded.</p>
                   ) : (
                     <ul className="space-y-2">
                       {logs.syncLogs.slice(0, 5).map((l) => (
-                        <li key={String(l.id)} className="text-zinc-600">
+                        <li key={String(l.id)} className="text-[#44403C]">
                           <div className="flex justify-between">
                             <span>
                               v{String(l.targetVersion)} · {String(l.status)}
                             </span>
-                            <span className="font-mono text-zinc-400 tabular-nums">
+                            <span className="font-mono text-[#78716C] tabular-nums">
                               {formatRelativeTime(String(l.startedAt))}
                             </span>
                           </div>
                           {Boolean(l.errorMessage) && (
-                            <p className="mt-0.5 text-[11px] text-rose-600 break-words">
+                            <p className="mt-0.5 text-[11px] text-[#BE123C] break-words">
                               {String(l.errorMessage)}
                             </p>
                           )}
@@ -664,23 +664,23 @@ export const DevicesView: React.FC<{
                   )}
                 </div>
                 <div>
-                  <h5 className="font-semibold text-zinc-700 mb-2">Command History</h5>
+                  <h5 className="font-semibold text-[#1C1917] mb-2">Command History</h5>
                   {logs.commands.length === 0 ? (
-                    <p className="text-zinc-400">No commands sent.</p>
+                    <p className="text-[#78716C]">No commands sent.</p>
                   ) : (
                     <ul className="space-y-2">
                       {logs.commands.slice(0, 5).map((c) => (
-                        <li key={String(c.id)} className="text-zinc-600">
+                        <li key={String(c.id)} className="text-[#44403C]">
                           <div className="flex justify-between">
                             <span>
                               {String(c.commandType)} ({String(c.status)})
                             </span>
-                            <span className="font-mono text-zinc-400 tabular-nums">
+                            <span className="font-mono text-[#78716C] tabular-nums">
                               {formatRelativeTime(String(c.createdAt))}
                             </span>
                           </div>
                           {Boolean(c.resultMessage) && (
-                            <p className="mt-0.5 text-[11px] text-zinc-500 break-words">
+                            <p className="mt-0.5 text-[11px] text-[#57534E] break-words">
                               {String(c.resultMessage)}
                             </p>
                           )}
